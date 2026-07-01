@@ -39,6 +39,31 @@ interface TestResult {
   message?: string;
 }
 
+type CredentialMode = 'system_provider' | 'api_key' | 'oauth_subscription';
+
+interface ModelOption {
+  id: string;
+  name: string;
+  provider: string;
+  local?: boolean;
+  requiresCredential?: boolean;
+}
+
+interface ModelOnboardingOptions {
+  defaultAgentId: string;
+  systemModel: {
+    modelId: string;
+    label: string;
+    requiresCredential: boolean;
+  };
+  credentialModes: Array<{
+    id: CredentialMode;
+    label: string;
+    requiresSecret: boolean;
+  }>;
+  models: ModelOption[];
+}
+
 const INDUSTRIES = [
   'Retail / C-Store',
   'Restaurant / QSR',
@@ -78,7 +103,7 @@ const COMM_STYLES = [
   { value: 'detailed' as const, label: 'Detailed', desc: 'Thorough explanations' },
 ];
 
-const PHASE_LABELS = ['Identity', 'Connect', 'Activate'];
+const PHASE_LABELS = ['Identity', 'Model', 'Connect', 'Activate'];
 
 export function OnboardingView({ profile, onComplete, onSkip }: Props) {
   const [phase, setPhase] = useState(0);
@@ -94,6 +119,14 @@ export function OnboardingView({ profile, onComplete, onSkip }: Props) {
   const [testing, setTesting] = useState<string | null>(null);
   const [bundles, setBundles] = useState<AgentBundle[]>([]);
   const [selectedBundle, setSelectedBundle] = useState<string | null>(null);
+  const [modelOptions, setModelOptions] = useState<ModelOnboardingOptions | null>(null);
+  const [selectedModelId, setSelectedModelId] = useState('');
+  const [credentialMode, setCredentialMode] = useState<CredentialMode>('system_provider');
+  const [apiKey, setApiKey] = useState('');
+  const [backupModelIds, setBackupModelIds] = useState<string[]>([]);
+  const [modelStatus, setModelStatus] = useState<'idle' | 'pending' | 'verified' | 'failed'>(
+    'idle',
+  );
 
   const update = (partial: Partial<UserProfile>) => setP((prev) => ({ ...prev, ...partial }));
   const updateBiz = (partial: Partial<UserProfile['business']>) =>
@@ -108,8 +141,9 @@ export function OnboardingView({ profile, onComplete, onSkip }: Props) {
       .then((data) => {
         if (!data?.started) return;
         const serverPhase = data.phase || data.onboardingPhase;
-        if (serverPhase === 'connect') setPhase(1);
-        else if (serverPhase === 'activate') setPhase(2);
+        if (serverPhase === 'model') setPhase(1);
+        else if (serverPhase === 'connect') setPhase(2);
+        else if (serverPhase === 'activate') setPhase(3);
         // Pre-populate identity if available
         if (data.identityData) {
           const id = data.identityData;
@@ -127,6 +161,20 @@ export function OnboardingView({ profile, onComplete, onSkip }: Props) {
       .catch(() => {}); // Server unreachable — start fresh
   }, []);
 
+  // Fetch default-agent model marketplace options.
+  useEffect(() => {
+    fetch('/api/router/v1/model-onboarding/options?agentId=shre')
+      .then((r) => (r.ok ? r.json() : null))
+      .then((data: ModelOnboardingOptions | null) => {
+        if (!data) return;
+        setModelOptions(data);
+        setSelectedModelId((current) => current || data.systemModel.modelId);
+      })
+      .catch(() => {
+        setModelStatus('failed');
+      });
+  }, []);
+
   // Fetch marketplace connectors on mount
   useEffect(() => {
     fetch('/api/onboarding/connectors')
@@ -137,9 +185,9 @@ export function OnboardingView({ profile, onComplete, onSkip }: Props) {
       .catch(() => {});
   }, []);
 
-  // Fetch agent bundles when entering phase 2
+  // Fetch agent bundles when entering phase 3
   useEffect(() => {
-    if (phase === 2 && bundles.length === 0) {
+    if (phase === 3 && bundles.length === 0) {
       fetch('/api/onboarding/agent-bundles')
         .then((r) => (r.ok ? r.json() : { bundles: [] }))
         .then((data) => {
@@ -177,7 +225,69 @@ export function OnboardingView({ profile, onComplete, onSkip }: Props) {
     }
   }, [phase]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  const canAdvance = phase === 0 ? p.name.trim().length > 0 : true;
+  const selectedIsSystem = selectedModelId === modelOptions?.systemModel.modelId;
+  const selectedModel = modelOptions?.models.find((m) => m.id === selectedModelId);
+  const canAdvance =
+    phase === 0
+      ? p.name.trim().length > 0
+      : phase === 1
+        ? Boolean(selectedModelId) &&
+          (selectedIsSystem || credentialMode !== 'api_key' || apiKey.trim().length > 0)
+        : true;
+
+  async function saveModelProfile() {
+    setModelStatus('idle');
+    const mode = selectedIsSystem ? 'system_provider' : credentialMode;
+    const res = await fetch('/api/router/v1/model-onboarding/profile', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        agentId: 'shre',
+        modelId: selectedModelId || modelOptions?.systemModel.modelId,
+        credentialMode: mode,
+        apiKey: mode === 'api_key' ? apiKey : undefined,
+        backupModelIds,
+      }),
+    });
+    const data = await res.json().catch(() => ({}));
+    if (res.status === 202 && data.authUrl) {
+      setModelStatus('pending');
+      window.open(data.authUrl, '_blank', 'noopener,noreferrer');
+      setWarning('Finish provider login, then verify the model before continuing.');
+      return false;
+    }
+    if (!res.ok || data.profile?.verificationStatus !== 'verified') {
+      setModelStatus('failed');
+      setWarning(data.error || data.verification?.error || 'Model verification failed.');
+      return false;
+    }
+    setModelStatus('verified');
+    return true;
+  }
+
+  async function verifyModelProfile() {
+    setSaving(true);
+    try {
+      const res = await fetch('/api/router/v1/model-onboarding/verify', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ agentId: 'shre' }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok || data.profile?.verificationStatus !== 'verified') {
+        setModelStatus('failed');
+        setWarning(
+          data.error || data.verification?.error || 'Model verification is still pending.',
+        );
+        return;
+      }
+      setWarning(null);
+      setModelStatus('verified');
+      setPhase(2);
+    } finally {
+      setSaving(false);
+    }
+  }
 
   async function testConnector(nodeId: string) {
     const config = connectorConfigs[nodeId];
@@ -220,6 +330,12 @@ export function OnboardingView({ profile, onComplete, onSkip }: Props) {
         });
         setPhase(1);
       } else if (phase === 1) {
+        const verified = await saveModelProfile();
+        if (verified) {
+          setWarning(null);
+          setPhase(2);
+        }
+      } else if (phase === 2) {
         // Phase 2 complete (Connect) — save connector selection + configs
         if (selectedSources.length === 0) {
           await fetch('/api/onboarding/unified/skip-connect', {
@@ -243,7 +359,7 @@ export function OnboardingView({ profile, onComplete, onSkip }: Props) {
             }),
           });
         }
-        setPhase(2);
+        setPhase(3);
       } else {
         // Phase 3 complete (Activate) — finish onboarding
         const completed = { ...p, onboardedAt: Date.now() };
@@ -291,7 +407,12 @@ export function OnboardingView({ profile, onComplete, onSkip }: Props) {
       }
     } catch {
       // Non-fatal — continue locally even if server save fails
-      if (phase === 2) {
+      if (phase === 1) {
+        setModelStatus('failed');
+        setWarning('Model verification failed. Check credentials and try again.');
+        return;
+      }
+      if (phase === 3) {
         const bundle = bundles.find((b) => b.id === selectedBundle);
         onComplete({ ...p, onboardedAt: Date.now() }, bundle?.agents || [], selectedBundle);
         return;
@@ -372,7 +493,150 @@ export function OnboardingView({ profile, onComplete, onSkip }: Props) {
       </div>
     </div>,
 
-    // Phase 2: Connect
+    // Phase 2: Model
+    <div key="model" className="space-y-5">
+      <div className="text-center">
+        <h2 className="text-xl font-semibold" style={{ color: 'var(--c-text-1)' }}>
+          Choose your default model
+        </h2>
+        <p className="text-sm mt-1" style={{ color: 'var(--c-text-4)' }}>
+          Start with the Shre system model or bring your own provider credentials
+        </p>
+      </div>
+
+      <div className="space-y-2">
+        {(modelOptions?.models || []).map((model) => {
+          const selected = selectedModelId === model.id;
+          const system = model.id === modelOptions?.systemModel.modelId;
+          return (
+            <button
+              key={model.id}
+              onClick={() => {
+                setSelectedModelId(model.id);
+                setModelStatus('idle');
+                if (system) setCredentialMode('system_provider');
+              }}
+              className="w-full flex items-start gap-3 px-4 py-3 rounded-lg text-left transition-all text-sm"
+              style={{
+                border: `1px solid ${selected ? 'var(--c-accent)' : 'var(--c-border-2)'}`,
+                background: selected ? 'rgba(99,102,241,0.08)' : 'var(--c-bg-card)',
+                color: 'var(--c-text-2)',
+              }}
+            >
+              <div
+                className="w-4 h-4 mt-0.5 rounded-full border-2 flex items-center justify-center flex-shrink-0"
+                style={{
+                  borderColor: selected ? 'var(--c-accent)' : 'var(--c-border-2)',
+                }}
+              >
+                {selected && (
+                  <div className="w-2 h-2 rounded-full" style={{ background: 'var(--c-accent)' }} />
+                )}
+              </div>
+              <div className="flex-1">
+                <div className="font-medium flex items-center gap-2">
+                  {model.name}
+                  {system && (
+                    <span
+                      className="text-[10px] px-1.5 py-0.5 rounded-full"
+                      style={{ background: 'rgba(99,102,241,0.15)', color: 'var(--c-accent)' }}
+                    >
+                      Default
+                    </span>
+                  )}
+                </div>
+                <div className="text-xs mt-0.5" style={{ color: 'var(--c-text-4)' }}>
+                  {model.provider}
+                  {model.local ? ' · managed by Shre' : ''}
+                </div>
+              </div>
+            </button>
+          );
+        })}
+        {!modelOptions && (
+          <div className="text-sm text-center py-4" style={{ color: 'var(--c-text-4)' }}>
+            Loading models...
+          </div>
+        )}
+      </div>
+
+      {!selectedIsSystem && (
+        <div className="space-y-3">
+          <label className="block text-xs font-medium" style={{ color: 'var(--c-text-3)' }}>
+            Credential source
+          </label>
+          <div className="grid grid-cols-1 gap-2">
+            {modelOptions?.credentialModes.map((mode) => (
+              <button
+                key={mode.id}
+                onClick={() => {
+                  setCredentialMode(mode.id);
+                  setModelStatus('idle');
+                }}
+                className="px-3 py-2 rounded-lg text-left text-xs transition-all"
+                style={{
+                  border: `1px solid ${credentialMode === mode.id ? 'var(--c-accent)' : 'var(--c-border-2)'}`,
+                  background:
+                    credentialMode === mode.id ? 'rgba(99,102,241,0.08)' : 'var(--c-bg-card)',
+                  color: 'var(--c-text-2)',
+                }}
+              >
+                {mode.label}
+              </button>
+            ))}
+          </div>
+          {credentialMode === 'api_key' && (
+            <Field
+              label={`${selectedModel?.provider || 'Provider'} API key`}
+              value={apiKey}
+              onChange={(v) => setApiKey(v)}
+              placeholder="Paste API key"
+              secret
+            />
+          )}
+        </div>
+      )}
+
+      {modelOptions && modelOptions.models.length > 1 && (
+        <div>
+          <label className="block text-xs font-medium mb-1.5" style={{ color: 'var(--c-text-3)' }}>
+            Backup models
+          </label>
+          <div className="flex flex-wrap gap-1.5">
+            {modelOptions.models
+              .filter((model) => model.id !== selectedModelId)
+              .slice(0, 6)
+              .map((model) => (
+                <Chip
+                  key={model.id}
+                  label={model.name}
+                  active={backupModelIds.includes(model.id)}
+                  onClick={() =>
+                    setBackupModelIds((prev) =>
+                      prev.includes(model.id)
+                        ? prev.filter((id) => id !== model.id)
+                        : [...prev, model.id],
+                    )
+                  }
+                />
+              ))}
+          </div>
+        </div>
+      )}
+
+      {modelStatus === 'pending' && (
+        <button
+          onClick={verifyModelProfile}
+          disabled={saving}
+          className="w-full px-3 py-2 rounded-lg text-xs font-medium"
+          style={{ background: 'var(--c-accent)', color: '#fff', opacity: saving ? 0.6 : 1 }}
+        >
+          {saving ? 'Verifying...' : 'I finished provider login'}
+        </button>
+      )}
+    </div>,
+
+    // Phase 3: Connect
     <div key="connect" className="space-y-5">
       <div className="text-center">
         <h2 className="text-xl font-semibold" style={{ color: 'var(--c-text-1)' }}>
@@ -498,7 +762,7 @@ export function OnboardingView({ profile, onComplete, onSkip }: Props) {
       </p>
     </div>,
 
-    // Phase 3: Activate
+    // Phase 4: Activate
     <div key="activate" className="space-y-5">
       <div className="text-center">
         <h2 className="text-xl font-semibold" style={{ color: 'var(--c-text-1)' }}>
@@ -651,7 +915,7 @@ export function OnboardingView({ profile, onComplete, onSkip }: Props) {
               </button>
             )}
             <div className="flex items-center gap-2">
-              {phase === 1 && (
+              {phase === 2 && (
                 <button
                   onClick={() => {
                     fetch('/api/onboarding/unified/skip-connect', {
@@ -659,7 +923,7 @@ export function OnboardingView({ profile, onComplete, onSkip }: Props) {
                       headers: { 'Content-Type': 'application/json' },
                       body: JSON.stringify({}),
                     }).catch(() => {});
-                    setPhase(2);
+                    setPhase(3);
                   }}
                   className="text-sm px-4 py-2 rounded-lg"
                   style={{ color: 'var(--c-text-4)' }}
@@ -681,7 +945,7 @@ export function OnboardingView({ profile, onComplete, onSkip }: Props) {
                     <span className="animate-spin h-3.5 w-3.5 border-2 border-white border-t-transparent rounded-full" />
                     Saving...
                   </span>
-                ) : phase === 2 ? (
+                ) : phase === 3 ? (
                   'Get Started'
                 ) : (
                   'Next'
