@@ -45,6 +45,8 @@ interface ModelOption {
   id: string;
   name: string;
   provider: string;
+  tier?: string | null;
+  capabilityScore?: number | null;
   local?: boolean;
   requiresCredential?: boolean;
 }
@@ -103,7 +105,19 @@ const COMM_STYLES = [
   { value: 'detailed' as const, label: 'Detailed', desc: 'Thorough explanations' },
 ];
 
-const PHASE_LABELS = ['Identity', 'Model', 'Connect', 'Activate'];
+const MESSAGE_GATEWAYS = [
+  { id: 'webui', name: 'Web UI', defaultEnabled: true },
+  { id: 'whatsapp', name: 'WhatsApp' },
+  { id: 'teams', name: 'Microsoft Teams' },
+  { id: 'slack', name: 'Slack' },
+  { id: 'discord', name: 'Discord' },
+  { id: 'imessage', name: 'iMessage' },
+  { id: 'google_messages', name: 'Google Messages' },
+  { id: 'sms', name: 'Text Message' },
+  { id: 'telegram', name: 'Telegram' },
+];
+
+const PHASE_LABELS = ['Identity', 'Model', 'Gateways', 'Connect', 'Activate'];
 
 export function OnboardingView({ profile, onComplete, onSkip }: Props) {
   const [phase, setPhase] = useState(0);
@@ -124,6 +138,8 @@ export function OnboardingView({ profile, onComplete, onSkip }: Props) {
   const [credentialMode, setCredentialMode] = useState<CredentialMode>('system_provider');
   const [apiKey, setApiKey] = useState('');
   const [backupModelIds, setBackupModelIds] = useState<string[]>([]);
+  const [autoUpgradeModel, setAutoUpgradeModel] = useState(true);
+  const [selectedGateways, setSelectedGateways] = useState<string[]>(['webui']);
   const [modelStatus, setModelStatus] = useState<'idle' | 'pending' | 'verified' | 'failed'>(
     'idle',
   );
@@ -142,8 +158,9 @@ export function OnboardingView({ profile, onComplete, onSkip }: Props) {
         if (!data?.started) return;
         const serverPhase = data.phase || data.onboardingPhase;
         if (serverPhase === 'model') setPhase(1);
-        else if (serverPhase === 'connect') setPhase(2);
-        else if (serverPhase === 'activate') setPhase(3);
+        else if (serverPhase === 'gateways') setPhase(2);
+        else if (serverPhase === 'connect') setPhase(3);
+        else if (serverPhase === 'activate') setPhase(4);
         // Pre-populate identity if available
         if (data.identityData) {
           const id = data.identityData;
@@ -185,9 +202,9 @@ export function OnboardingView({ profile, onComplete, onSkip }: Props) {
       .catch(() => {});
   }, []);
 
-  // Fetch agent bundles when entering phase 3
+  // Fetch agent bundles when entering phase 4
   useEffect(() => {
-    if (phase === 3 && bundles.length === 0) {
+    if (phase === 4 && bundles.length === 0) {
       fetch('/api/onboarding/agent-bundles')
         .then((r) => (r.ok ? r.json() : { bundles: [] }))
         .then((data) => {
@@ -247,6 +264,12 @@ export function OnboardingView({ profile, onComplete, onSkip }: Props) {
         credentialMode: mode,
         apiKey: mode === 'api_key' ? apiKey : undefined,
         backupModelIds,
+        autoUpgrade: autoUpgradeModel,
+        upgradePolicy: {
+          scope: autoUpgradeModel ? 'provider_tier' : 'pinned',
+          minCapabilityScore:
+            typeof selectedModel?.capabilityScore === 'number' ? selectedModel.capabilityScore : 0,
+        },
       }),
     });
     const data = await res.json().catch(() => ({}));
@@ -283,7 +306,7 @@ export function OnboardingView({ profile, onComplete, onSkip }: Props) {
       }
       setWarning(null);
       setModelStatus('verified');
-      setPhase(2);
+      setPhase(3);
     } finally {
       setSaving(false);
     }
@@ -336,6 +359,19 @@ export function OnboardingView({ profile, onComplete, onSkip }: Props) {
           setPhase(2);
         }
       } else if (phase === 2) {
+        await fetch('/api/onboarding/state', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            onboardingPhase: 'connect',
+            messageGateways: selectedGateways.map((id) => ({
+              id,
+              status: id === 'webui' ? 'active' : 'pending_provisioning',
+            })),
+          }),
+        });
+        setPhase(3);
+      } else if (phase === 3) {
         // Phase 2 complete (Connect) — save connector selection + configs
         if (selectedSources.length === 0) {
           await fetch('/api/onboarding/unified/skip-connect', {
@@ -359,7 +395,7 @@ export function OnboardingView({ profile, onComplete, onSkip }: Props) {
             }),
           });
         }
-        setPhase(3);
+        setPhase(4);
       } else {
         // Phase 3 complete (Activate) — finish onboarding
         const completed = { ...p, onboardedAt: Date.now() };
@@ -412,7 +448,7 @@ export function OnboardingView({ profile, onComplete, onSkip }: Props) {
         setWarning('Model verification failed. Check credentials and try again.');
         return;
       }
-      if (phase === 3) {
+      if (phase === 4) {
         const bundle = bundles.find((b) => b.id === selectedBundle);
         onComplete({ ...p, onboardedAt: Date.now() }, bundle?.agents || [], selectedBundle);
         return;
@@ -624,6 +660,21 @@ export function OnboardingView({ profile, onComplete, onSkip }: Props) {
         </div>
       )}
 
+      <label
+        className="flex items-start gap-3 px-3 py-2 rounded-lg cursor-pointer"
+        style={{ background: 'var(--c-bg-3)', color: 'var(--c-text-2)' }}
+      >
+        <input
+          type="checkbox"
+          checked={autoUpgradeModel}
+          onChange={(e) => setAutoUpgradeModel(e.target.checked)}
+          className="mt-0.5"
+        />
+        <span className="text-xs leading-relaxed">
+          Auto-upgrade within the selected provider tier when a stronger compatible model is added
+        </span>
+      </label>
+
       {modelStatus === 'pending' && (
         <button
           onClick={verifyModelProfile}
@@ -636,7 +687,53 @@ export function OnboardingView({ profile, onComplete, onSkip }: Props) {
       )}
     </div>,
 
-    // Phase 3: Connect
+    // Phase 3: Gateways
+    <div key="gateways" className="space-y-5">
+      <div className="text-center">
+        <h2 className="text-xl font-semibold" style={{ color: 'var(--c-text-1)' }}>
+          Choose message gateways
+        </h2>
+        <p className="text-sm mt-1" style={{ color: 'var(--c-text-4)' }}>
+          Web UI is ready now; external channels can be provisioned after signup
+        </p>
+      </div>
+
+      <div className="grid grid-cols-2 gap-2">
+        {MESSAGE_GATEWAYS.map((gateway) => {
+          const selected = selectedGateways.includes(gateway.id);
+          return (
+            <button
+              key={gateway.id}
+              onClick={() => {
+                if (gateway.id === 'webui') return;
+                setSelectedGateways((prev) =>
+                  prev.includes(gateway.id)
+                    ? prev.filter((id) => id !== gateway.id)
+                    : [...prev, gateway.id],
+                );
+              }}
+              className="px-3 py-3 rounded-lg text-left transition-all text-xs"
+              style={{
+                border: `1px solid ${selected ? 'var(--c-accent)' : 'var(--c-border-2)'}`,
+                background: selected ? 'rgba(99,102,241,0.08)' : 'var(--c-bg-card)',
+                color: 'var(--c-text-2)',
+              }}
+            >
+              <div className="font-medium">{gateway.name}</div>
+              <div className="text-[10px] mt-0.5" style={{ color: 'var(--c-text-4)' }}>
+                {gateway.id === 'webui'
+                  ? 'Active by default'
+                  : selected
+                    ? 'Provision after signup'
+                    : 'Not selected'}
+              </div>
+            </button>
+          );
+        })}
+      </div>
+    </div>,
+
+    // Phase 4: Connect
     <div key="connect" className="space-y-5">
       <div className="text-center">
         <h2 className="text-xl font-semibold" style={{ color: 'var(--c-text-1)' }}>
@@ -915,7 +1012,7 @@ export function OnboardingView({ profile, onComplete, onSkip }: Props) {
               </button>
             )}
             <div className="flex items-center gap-2">
-              {phase === 2 && (
+              {phase === 3 && (
                 <button
                   onClick={() => {
                     fetch('/api/onboarding/unified/skip-connect', {
@@ -923,7 +1020,7 @@ export function OnboardingView({ profile, onComplete, onSkip }: Props) {
                       headers: { 'Content-Type': 'application/json' },
                       body: JSON.stringify({}),
                     }).catch(() => {});
-                    setPhase(3);
+                    setPhase(4);
                   }}
                   className="text-sm px-4 py-2 rounded-lg"
                   style={{ color: 'var(--c-text-4)' }}
@@ -945,7 +1042,7 @@ export function OnboardingView({ profile, onComplete, onSkip }: Props) {
                     <span className="animate-spin h-3.5 w-3.5 border-2 border-white border-t-transparent rounded-full" />
                     Saving...
                   </span>
-                ) : phase === 3 ? (
+                ) : phase === 4 ? (
                   'Get Started'
                 ) : (
                   'Next'

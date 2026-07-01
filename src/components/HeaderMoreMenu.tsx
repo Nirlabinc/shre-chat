@@ -11,6 +11,7 @@ import {
   type FeatureKey,
 } from '../preferences-store';
 import { OAuthSetup } from './OAuthSetup';
+import { ModelProfileSetup } from './ModelProfileSetup';
 
 export interface HeaderMoreMenuProps {
   open: boolean;
@@ -97,6 +98,7 @@ export function HeaderMoreMenu({
   const features = usePreferences((s) => s.features);
   const setFeature = usePreferences((s) => s.setFeature);
   const [showFeatureSettings, setShowFeatureSettings] = useState(false);
+  const [showModelProfile, setShowModelProfile] = useState(false);
   const [showOAuthSetup, setShowOAuthSetup] = useState(false);
   const feat = (key: FeatureKey) => features[key] ?? false;
 
@@ -824,6 +826,40 @@ export function HeaderMoreMenu({
             ))}
           </div>
         )}
+
+        <button
+          onClick={() => setShowModelProfile(!showModelProfile)}
+          className="w-full text-left px-3 py-2 text-[13px] flex items-center gap-2.5 transition-colors hover:bg-white/5"
+          style={{ color: 'var(--c-text-1)' }}
+        >
+          <svg
+            className="h-4 w-4"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="1.8"
+          >
+            <path d="M4 7h16" />
+            <path d="M7 12h10" />
+            <path d="M10 17h4" />
+          </svg>
+          Default Model
+          <svg
+            className="h-3 w-3 ml-auto transition-transform"
+            style={{
+              transform: showModelProfile ? 'rotate(180deg)' : 'rotate(0deg)',
+              color: 'var(--c-text-4)',
+            }}
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="2"
+          >
+            <polyline points="6 9 12 15 18 9" />
+          </svg>
+        </button>
+
+        {showModelProfile && <ModelProfileSetup />}
 
         {/* ── Claude OAuth ── */}
         <button
