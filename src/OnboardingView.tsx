@@ -129,7 +129,7 @@ export function OnboardingView({ profile, onComplete, onSkip }: Props) {
   const [connectorConfigs, setConnectorConfigs] = useState<Record<string, Record<string, string>>>(
     {},
   );
-  const [testResults, setTestResults] = useState<Record<string, TestResult>>({});
+  const [testResults, setTestResults] = useState<Record<string, TestResult | undefined>>({});
   const [testing, setTesting] = useState<string | null>(null);
   const [bundles, setBundles] = useState<AgentBundle[]>([]);
   const [selectedBundle, setSelectedBundle] = useState<string | null>(null);
@@ -240,7 +240,7 @@ export function OnboardingView({ profile, onComplete, onSkip }: Props) {
           if (!selectedBundle) setSelectedBundle('essentials');
         });
     }
-  }, [phase]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [phase]);
 
   const selectedIsSystem = selectedModelId === modelOptions?.systemModel.modelId;
   const selectedModel = modelOptions?.models.find((m) => m.id === selectedModelId);
@@ -316,7 +316,7 @@ export function OnboardingView({ profile, onComplete, onSkip }: Props) {
     const config = connectorConfigs[nodeId];
     if (!config) return;
     setTesting(nodeId);
-    setTestResults((prev) => ({ ...prev, [nodeId]: undefined as any }));
+    setTestResults((prev) => ({ ...prev, [nodeId]: undefined }));
     try {
       const res = await fetch(`/api/onboarding/connectors/${encodeURIComponent(nodeId)}/test`, {
         method: 'POST',

@@ -92,8 +92,8 @@ export function ModelProfileSetup() {
       }
       setApiKey('');
       setStatus('Default model updated');
-    } catch (err: any) {
-      setStatus(err.message || 'Could not update model profile');
+    } catch (err: unknown) {
+      setStatus(err instanceof Error ? err.message : 'Could not update model profile');
     } finally {
       setSaving(false);
     }

@@ -1,3 +1,4 @@
+/* eslint-disable max-lines */
 import { useState, useRef, useMemo, useEffect, useCallback } from 'react';
 import type { ChatMessage } from '../router-client';
 import type { Session, AppActions } from '../store';
@@ -640,13 +641,11 @@ export function useSlashCommands(params: UseSlashCommandsParams): UseSlashComman
                   ? [
                       arg ? `**Skills matching "${arg}":**` : '**Ecosystem skills:**',
                       '',
-                      ...list
-                        .slice(0, 30)
-                        .map((s: SkillEntry) => {
-                          const lvl = s.level != null ? ` _(L${s.level})_` : '';
-                          const desc = s.description ? ` — ${s.description}` : '';
-                          return `- **${s.key}**${lvl}${desc}`;
-                        }),
+                      ...list.slice(0, 30).map((s: SkillEntry) => {
+                        const lvl = s.level != null ? ` _(L${s.level})_` : '';
+                        const desc = s.description ? ` — ${s.description}` : '';
+                        return `- **${s.key}**${lvl}${desc}`;
+                      }),
                       '',
                       '*Run one with `/skill <name> [task]`.*',
                     ]

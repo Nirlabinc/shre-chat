@@ -3,10 +3,6 @@
  * Fetches RapidRMS data for today, yesterday, week, etc.
  */
 
-// VITE_ROUTER_URL should be set in .env (e.g. https://127.0.0.1:5497)
-const SHRE_URL = import.meta.env.VITE_ROUTER_URL || '';
-const RAPIDRMS_API = 'https://rapidrmsapi.azurewebsites.net/api';
-
 export interface DailyMetrics {
   date: string;
   totalSales: number;
@@ -27,61 +23,6 @@ export interface PeriodData {
     trend: 'up' | 'down' | 'stable';
     trendPercent: number;
   };
-}
-
-/**
- * Fetch RapidRMS credentials from Shre vault
- */
-async function getCredentials(tenant: string = 'party-liquor') {
-  try {
-    const response = await fetch(`${SHRE_URL}/shre/vault/${tenant}`, {
-      headers: {
-        Authorization: 'Bearer sk-demo',
-        'Content-Type': 'application/json',
-      },
-    });
-
-    if (!response.ok) {
-      throw new Error(`Vault error: ${response.status}`);
-    }
-
-    const data = await response.json();
-    return data.credentials || data;
-  } catch (error) {
-    console.error('Failed to get credentials:', error);
-    // Return mock data for demo
-    throw new Error(
-      'Failed to load RapidRMS credentials — set RAPIDRMS_EMAIL and RAPIDRMS_PASSWORD env vars',
-    );
-  }
-}
-
-/**
- * Authenticate with RapidRMS API
- */
-async function authenticateRapidRMS(credentials: any) {
-  try {
-    const response = await fetch(`${RAPIDRMS_API}/Login/Auth`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        grant_type: 'token',
-        client_id: String(credentials.clientId || 2),
-        Username: credentials.email,
-        Password: credentials.password,
-      }),
-    });
-
-    if (!response.ok) {
-      throw new Error(`Auth error: ${response.status}`);
-    }
-
-    const data = await response.json();
-    return data.data?.DbName || 'PARTYLICHR2';
-  } catch (error) {
-    console.error('RapidRMS auth failed:', error);
-    return 'PARTYLICHR2'; // Fallback
-  }
 }
 
 /**

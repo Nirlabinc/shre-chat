@@ -179,7 +179,7 @@ export interface CompletedAction {
 export function buildAgentMessage(
   queryIntents: SplitIntent[],
   completedActions: CompletedAction[],
-  originalMessage: string,
+  _originalMessage: string,
 ): string {
   if (completedActions.length === 0) {
     // No actions taken — just send the query intents joined
@@ -239,7 +239,8 @@ export function planFanout(message: string): FanoutPlan {
 
   const distinctWorkItems = actions.length + (queries.length > 0 ? 1 : 0);
   const shouldOrchestrate =
-    split.intents.length >= 2 && (actions.length >= 2 || (actions.length >= 1 && queries.length >= 1) || queries.length >= 2);
+    split.intents.length >= 2 &&
+    (actions.length >= 2 || (actions.length >= 1 && queries.length >= 1) || queries.length >= 2);
 
   const parts: string[] = [];
   if (actions.length) parts.push(`${actions.length} action${actions.length === 1 ? '' : 's'}`);

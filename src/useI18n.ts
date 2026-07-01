@@ -1,5 +1,5 @@
 // React hook for i18n — triggers re-render on locale change
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect } from 'react';
 import {
   t,
   getLocale,

@@ -235,12 +235,12 @@ describe('POST /api/verify-identity — route matching', () => {
 
 describe('POST /api/verify-identity — whitespace and edge cases', () => {
   it('returns 400 for empty string code', async () => {
-    const { status, body } = await verifyIdentity({ code: '' });
+    const { status } = await verifyIdentity({ code: '' });
     expect(status).toBe(400);
   });
 
   it('returns 400 for whitespace-only code', async () => {
-    const { status, body } = await verifyIdentity({ code: '    ' });
+    const { status } = await verifyIdentity({ code: '    ' });
     expect(status).toBe(400);
     expect(body.error).toContain('Invalid code format');
   });

@@ -145,7 +145,7 @@ async function queryPermission(name: PermissionName): Promise<PermissionStatus> 
     if (result.state === 'granted') return 'granted';
     if (result.state === 'denied') return 'denied';
     return 'prompt';
-  } catch (e) {
+  } catch {
     // If query fails, we don't know the state.
     // On Safari, mic/camera are usually 'prompt' by default unless granted for the session.
     if (isApple && (name === 'microphone' || name === 'camera')) {

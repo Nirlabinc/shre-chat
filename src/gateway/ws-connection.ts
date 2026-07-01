@@ -3,7 +3,6 @@
  */
 
 import ReconnectingWebSocket from 'partysocket/ws';
-import { stripProviderPrefix } from '../router-client';
 import { getGatewayToken, clearGatewayToken, isTokenFetchFailed } from './ws-token';
 import {
   ws,
@@ -11,7 +10,6 @@ import {
   connectedResolve,
   connectedReject,
   heartbeatTimer,
-  autoReconnect,
   setWs,
   setWsState,
   setConnectedResolve,
@@ -230,7 +228,7 @@ export async function connectGateway(): Promise<void> {
           notifyState();
         }
       };
-    } catch (err) {
+    } catch {
       setWsState('disconnected');
       notifyState();
       reject(new Error('WebSocket creation failed'));
@@ -342,20 +340,6 @@ export function stopHealthPoll() {
     clearInterval(healthPollTimer);
     healthPollTimer = null;
   }
-}
-
-function triggerHealthReconnect() {
-  if (!autoReconnect) return;
-  console.log('[ws] gateway health OK — triggering reconnect');
-  if (ws) {
-    ws.close();
-    setWs(null);
-  }
-  setWsState('disconnected');
-  connectGateway().catch(() => {
-    // Will be retried on next health poll
-    void 0;
-  });
 }
 
 /** Map model ID to router modelApi format */

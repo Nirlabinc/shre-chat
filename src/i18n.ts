@@ -1,8 +1,6 @@
 // Shre Chat i18n — client-side internationalization
 // Fetches translations from shre-i18n service, falls back to bundled English
 
-type TranslationMap = Record<string, string | Record<string, string | Record<string, string>>>;
-
 export type Locale =
   | 'en'
   | 'es'
@@ -91,7 +89,6 @@ const FALLBACK_EN: Record<string, string> = {
 // ── State ──
 let currentLocale: Locale = 'en';
 let translations: Record<string, string> = { ...FALLBACK_EN };
-let commonTranslations: Record<string, string> = {};
 const subscribers = new Set<() => void>();
 
 // ── Flatten nested objects ──
@@ -140,14 +137,12 @@ export async function setLocale(locale: Locale): Promise<void> {
 
   if (locale === 'en') {
     translations = { ...FALLBACK_EN };
-    commonTranslations = {};
   } else {
     // Fetch both common and service-specific translations
     const [common, chat] = await Promise.all([
       fetchTranslations(locale, 'common'),
       fetchTranslations(locale, 'shre-chat'),
     ]);
-    commonTranslations = common;
     translations = { ...FALLBACK_EN, ...common, ...chat };
   }
 

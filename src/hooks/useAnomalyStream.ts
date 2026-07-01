@@ -111,7 +111,7 @@ export function useAnomalyStream({
     let es: EventSource;
     try {
       es = new EventSource(url);
-    } catch (err) {
+    } catch {
       // EventSource not available (SSR or old browser) — silently bail
       return;
     }

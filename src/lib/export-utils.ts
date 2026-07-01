@@ -157,7 +157,7 @@ export async function exportTableToPDF(headers: string[], rows: string[][], titl
     headStyles: { fillColor: [102, 126, 234], textColor: 255, fontStyle: 'bold' },
     alternateRowStyles: { fillColor: [245, 245, 250] },
     margin: { left: 14, right: 14 },
-    didDrawPage: (data: any) => {
+    didDrawPage: () => {
       // Footer
       doc.setFontSize(7);
       doc.setTextColor(160);

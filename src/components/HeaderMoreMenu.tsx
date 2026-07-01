@@ -1,8 +1,7 @@
 import React, { useState } from 'react';
 import type { ChatMessage } from '../router-client';
 import type { Session } from '../store';
-import { exportSessions, importSessions } from '../store';
-import { ECOSYSTEM_APPS } from '../chat-utils';
+import { exportSessions } from '../store';
 import {
   usePreferences,
   ALLOW_DIRECT_MODE,
@@ -64,8 +63,8 @@ export interface HeaderMoreMenuProps {
 export function HeaderMoreMenu({
   open,
   onClose,
-  routerMode,
-  onToggleRouterMode,
+  routerMode: _routerMode,
+  onToggleRouterMode: _onToggleRouterMode,
   gatewayMode,
   onSetGatewayMode,
   compareMode,
@@ -78,9 +77,9 @@ export function HeaderMoreMenu({
   notifSound,
   onToggleNotifSound,
   messages,
-  userName,
-  currentAgentName,
-  summarizing,
+  userName: _userName,
+  currentAgentName: _currentAgentName,
+  summarizing: _summarizing,
   onSummarize,
   onOpenAnalytics,
   activeSessionId,
@@ -92,7 +91,7 @@ export function HeaderMoreMenu({
   view,
   onSetView,
   sessions,
-  importInputRef,
+  importInputRef: _importInputRef,
   onImportSessions,
 }: HeaderMoreMenuProps) {
   const features = usePreferences((s) => s.features);
