@@ -1197,6 +1197,7 @@ export function Sidebar() {
             </div>
             <div className="flex items-center gap-1">
               <PoweredByNirlab variant="badge" />
+              <AccountBadge />
               {actions.logout && (
                 <button
                   onClick={actions.logout}
@@ -1482,6 +1483,67 @@ function groupSessionsByDate(sessions: Session[]): DateGroup[] {
   return order
     .filter((label) => groups[label].length > 0)
     .map((label) => ({ label, sessions: groups[label] }));
+}
+
+// ── Account Badge — shows who is signed in and which workspace (tenant) is
+// active, so users always know which account their chats attribute to. Reads
+// the same storage keys AppAuth writes; shows "Not signed in" when absent
+// (tenant falls back to "default" in that state — see router-client getTenantId).
+function AccountBadge() {
+  const [identity, setIdentity] = useState<{ name: string; workspace: string } | null>(null);
+
+  useEffect(() => {
+    const read = () => {
+      try {
+        const rawUser =
+          sessionStorage.getItem('shre-auth-user') || localStorage.getItem('shre-auth-user');
+        const rawWs = localStorage.getItem('shre-auth-workspace');
+        const user = rawUser ? JSON.parse(rawUser) : null;
+        const ws = rawWs ? JSON.parse(rawWs) : null;
+        if (user?.name || user?.username) {
+          setIdentity({
+            name: user.name || user.username,
+            workspace: ws?.name || ws?.id || '',
+          });
+        } else {
+          setIdentity(null);
+        }
+      } catch {
+        setIdentity(null);
+      }
+    };
+    read();
+    // Re-read when auth changes in another tab or after login/logout
+    window.addEventListener('storage', read);
+    window.addEventListener('focus', read);
+    return () => {
+      window.removeEventListener('storage', read);
+      window.removeEventListener('focus', read);
+    };
+  }, []);
+
+  const label = identity
+    ? identity.workspace
+      ? `${identity.name} · ${identity.workspace}`
+      : identity.name
+    : 'Not signed in';
+
+  return (
+    <span
+      className="px-1.5 py-0.5 rounded-md text-[10px] font-medium truncate max-w-[140px]"
+      style={{
+        color: identity ? 'var(--c-text-3)' : 'var(--c-danger)',
+        background: 'var(--c-bg-2, rgba(127,127,127,0.08))',
+      }}
+      title={
+        identity
+          ? `Signed in as ${identity.name}${identity.workspace ? ` — workspace: ${identity.workspace}` : ''}`
+          : 'Not signed in — chats attribute to the default tenant'
+      }
+    >
+      {label}
+    </span>
+  );
 }
 
 // ── Agent Picker Row (extracted for reuse in both role and domain views) ──
