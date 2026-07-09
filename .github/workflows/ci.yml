@@ -1,0 +1,96 @@
+# Self-contained CI — this repo cannot call Shreai/.github reusable-node-ci:
+# package.json declares file: dependencies on PRIVATE sibling repos that must
+# be checked out next to this repo before install can succeed:
+#   - "shre-sdk": "file:../shre-sdk"              -> Shreai/shre-sdk
+#   - "@shreai/client" (injected, mirrors Dockerfile) -> Shreai/shreai libs/shreai-client
+# The reusable workflow only checks out the calling repo, so install would
+# always fail there. Steps below really install, test, and build — and fail
+# the job on any error.
+#
+# Requires Actions secret ORG_READ_TOKEN: fine-grained PAT with contents:read
+# on Shreai/shre-sdk and Shreai/shreai. See DEPLOYMENT.md.
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+jobs:
+  ci:
+    name: Node CI
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout shre-chat
+        uses: actions/checkout@v4
+        with:
+          path: shre-chat
+
+      - name: 'Checkout shre-sdk (file: dependency)'
+        uses: actions/checkout@v4
+        with:
+          repository: Shreai/shre-sdk
+          token: ${{ secrets.ORG_READ_TOKEN }}
+          path: shre-sdk
+
+      - name: Checkout shreai monorepo libs (@shreai/client)
+        uses: actions/checkout@v4
+        with:
+          repository: Shreai/shreai
+          token: ${{ secrets.ORG_READ_TOKEN }}
+          path: shreai-mono
+          sparse-checkout: libs/shreai-client
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Stage sibling dependencies
+        run: |
+          # Layout expected by shre-chat/package.json and the Dockerfile:
+          #   ./shre-sdk            (file:../shre-sdk)
+          #   ./libs/shreai-client  (@shreai/client, injected below)
+          mkdir -p libs
+          cp -R shreai-mono/libs/shreai-client libs/shreai-client
+
+          # shre-sdk's "prepare" script runs tsc, which needs @shreai/contracts
+          # (file:../packages/contracts — exists only on deploy hosts, not on
+          # GitHub). shre-chat's unit tests mock shre-sdk entirely (vi.mock)
+          # and the vite build never bundles it; install only needs a
+          # resolvable package. Drop the prepare script and emit empty
+          # resolution stubs for every export. This does NOT stub any code
+          # under test — the test suites provide their own explicit mocks.
+          node - <<'EOF'
+          const fs = require('fs');
+          const pkgPath = 'shre-sdk/package.json';
+          const pkg = JSON.parse(fs.readFileSync(pkgPath, 'utf8'));
+          delete pkg.scripts.prepare;
+          fs.writeFileSync(pkgPath, JSON.stringify(pkg, null, 2));
+          fs.mkdirSync('shre-sdk/dist', { recursive: true });
+          const keys = Object.keys(pkg.exports || { '.': 1 });
+          for (const key of keys) {
+            const name = key === '.' ? 'index' : key.replace('./', '');
+            fs.writeFileSync(`shre-sdk/dist/${name}.js`, '// CI resolution stub — tests mock shre-sdk\nexport {};\n');
+            fs.writeFileSync(`shre-sdk/dist/${name}.d.ts`, 'export {};\n');
+          }
+          console.log(`shre-sdk staged with ${keys.length} resolution stubs`);
+          EOF
+
+      - name: Inject @shreai/client dependency (mirrors Dockerfile)
+        working-directory: shre-chat
+        run: npm pkg set "dependencies.@shreai/client=file:../libs/shreai-client"
+
+      - name: Install dependencies
+        working-directory: shre-chat
+        run: npm install --legacy-peer-deps
+
+      - name: Test
+        working-directory: shre-chat
+        run: npm test
+
+      - name: Build
+        working-directory: shre-chat
+        run: npm run build
