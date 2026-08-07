@@ -7,6 +7,11 @@ import type { WSStreamCallbacks, ActiveStream } from './ws-types';
 import { activeStreams, notifyStreamChange, notifyStreamStall, onEvent, uuid } from './ws-state';
 import { rpc } from './ws-connection';
 
+/** Keep provider locks intact; concrete IDs can be reduced for the WS runtime. */
+export function getWSModelOverride(modelId: string): string {
+  return modelId.startsWith('provider:') ? modelId : stripProviderPrefix(modelId);
+}
+
 /**
  * Set the active model via the gateway config API.
  */
@@ -272,7 +277,7 @@ export async function sendChatWS(
       deliver: false,
     };
     if (modelOverride) {
-      rpcParams.model = stripProviderPrefix(modelOverride);
+      rpcParams.model = getWSModelOverride(modelOverride);
     }
     if (systemPrompt) {
       rpcParams.systemPrompt = systemPrompt;
