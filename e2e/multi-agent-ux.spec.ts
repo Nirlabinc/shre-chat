@@ -23,7 +23,7 @@ test.describe('Multi-agent composer UX', () => {
     await expect(menu).toBeVisible({ timeout: 5000 });
     // At least one agent row renders (name + secondary line). Domain badges are
     // optional per-agent, so we only assert a row exists.
-    const firstRow = page.locator("[data-mention-active]").first();
+    const firstRow = page.locator('[data-mention-active]').first();
     await expect(firstRow).toBeVisible({ timeout: 5000 });
   });
 

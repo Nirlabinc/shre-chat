@@ -271,9 +271,7 @@ export function useMessageHandlers(params: UseMessageHandlersParams): UseMessage
     // for this request (dropdown-armed tools already live in selectedTools).
     const { cleanText: sendText, toolIds: typedToolIds } = extractToolTokens(mentionCleanText);
     const effectiveTools =
-      typedToolIds.length > 0
-        ? [...new Set([...selectedTools, ...typedToolIds])]
-        : selectedTools;
+      typedToolIds.length > 0 ? [...new Set([...selectedTools, ...typedToolIds])] : selectedTools;
 
     if (compareMode && compareModels.length > 0) {
       const cmpSid = ensureSession();

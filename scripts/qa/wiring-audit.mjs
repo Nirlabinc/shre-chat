@@ -23,7 +23,8 @@ for (const feature of registry.features) {
     }
   }
 
-  const pass = apiResults.some((r) => r.ok) || apiResults.some((r) => [401, 403].includes(r.status));
+  const pass =
+    apiResults.some((r) => r.ok) || apiResults.some((r) => [401, 403].includes(r.status));
   if (!pass) failed++;
 
   out.features.push({

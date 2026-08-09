@@ -377,8 +377,7 @@ export function ChatView() {
   useEffect(() => {
     const prev = switchBaselineRef.current;
     const curr = { sid: activeSessionId, agent: activeAgentId, model: selectedModel };
-    const hasMessages =
-      (sessions.find((s) => s.id === activeSessionId)?.messages.length ?? 0) > 0;
+    const hasMessages = (sessions.find((s) => s.id === activeSessionId)?.messages.length ?? 0) > 0;
     const emit = shouldEmitSwitchNotice(prev, curr, hasMessages);
     if (emit.agent && activeSessionId) {
       const a = getAgent(activeAgentId);
@@ -647,15 +646,8 @@ export function ChatView() {
     },
     [selectedTools, toggleSelectedTool],
   );
-  const {
-    toolOpen,
-    setToolOpen,
-    toolIndex,
-    setToolIndex,
-    toolRef,
-    toolFiltered,
-    onToolSelect,
-  } = useToolMentions({ input, setInput, tools: toolOptions, inputRef, armTool });
+  const { toolOpen, setToolOpen, toolIndex, setToolIndex, toolRef, toolFiltered, onToolSelect } =
+    useToolMentions({ input, setInput, tools: toolOptions, inputRef, armTool });
 
   // ── Multi-task fan-out suggestion ──
   // When the composer holds a compound message (e.g. an action + a query, or

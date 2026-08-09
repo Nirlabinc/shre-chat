@@ -80,17 +80,17 @@ store.ts
 
 ### Views
 
-| View | Component | Purpose |
-|------|-----------|---------|
-| `chat` | ChatView | Primary chat interface |
-| `tasks` | TasksView | Task list from shre-tasks |
-| `agents` | AgentsView | Agent directory |
-| `history` | HistoryView | Session history |
-| `files` | FilesView | File browser |
-| `terminal` | TerminalView | PTY terminal |
-| `agent-trace` | AgentTraceView | Agent routing/metrics |
-| `router-gateway` | RouterGatewayEmbed | Router status panel |
-| `preview` | PreviewView | Document preview |
+| View             | Component          | Purpose                   |
+| ---------------- | ------------------ | ------------------------- |
+| `chat`           | ChatView           | Primary chat interface    |
+| `tasks`          | TasksView          | Task list from shre-tasks |
+| `agents`         | AgentsView         | Agent directory           |
+| `history`        | HistoryView        | Session history           |
+| `files`          | FilesView          | File browser              |
+| `terminal`       | TerminalView       | PTY terminal              |
+| `agent-trace`    | AgentTraceView     | Agent routing/metrics     |
+| `router-gateway` | RouterGatewayEmbed | Router status panel       |
+| `preview`        | PreviewView        | Document preview          |
 
 ## Backend Architecture (serve.js)
 
@@ -123,6 +123,7 @@ Incoming Request
 ### Session Storage
 
 Sessions are stored in SQLite (`~/.shre/sessions.db`):
+
 - Per-agent, per-user session isolation
 - Message compaction (summarize old messages)
 - Cross-device sync via auth token
@@ -135,6 +136,7 @@ Trimmed-session restore reads the full canonical session history rather than a p
 ### Training Data Pipeline
 
 Every conversation writes to the training WAL (Write-Ahead Log) via `shre-sdk/training`:
+
 - Conversations stored for model fine-tuning
 - Never truncated (append-only)
 - Replayed on startup for durability

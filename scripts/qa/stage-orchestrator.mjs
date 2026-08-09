@@ -15,9 +15,7 @@ const selected = process.argv.includes('--stage')
   ? process.argv[process.argv.indexOf('--stage') + 1]
   : null;
 
-const stages = selected
-  ? matrix.stages.filter((s) => s.id === selected)
-  : matrix.stages;
+const stages = selected ? matrix.stages.filter((s) => s.id === selected) : matrix.stages;
 
 if (!stages.length) {
   console.error('No stages to run. Check --stage value or stage-matrix.json');

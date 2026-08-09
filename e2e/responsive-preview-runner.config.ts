@@ -10,10 +10,7 @@ export default defineConfig({
   testMatch: /responsive-preview\.spec\.ts/,
   timeout: 90_000,
   retries: 0,
-  reporter: [
-    ['list'],
-    ['json', { outputFile: 'e2e/results/responsive-preview-results.json' }],
-  ],
+  reporter: [['list'], ['json', { outputFile: 'e2e/results/responsive-preview-results.json' }]],
   outputDir: 'e2e/results/artifacts',
   fullyParallel: false,
   workers: 1,

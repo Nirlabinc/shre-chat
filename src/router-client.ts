@@ -666,11 +666,7 @@ export interface StreamCallbacks {
   /** Fired when full trace record is received (when trace mode is on) */
   onTraceComplete?: (traceRecord: Record<string, unknown>) => void;
   /** Fired when route/model/provider metadata is observed in the stream */
-  onRouteMeta?: (meta: {
-    model?: string;
-    provider?: string;
-    toolsAcknowledged?: string[];
-  }) => void;
+  onRouteMeta?: (meta: { model?: string; provider?: string; toolsAcknowledged?: string[] }) => void;
 }
 
 /**
@@ -859,9 +855,7 @@ async function streamViaFallback(
         ...(threadContext ? { threadContext } : {}),
         ...(contextHealth ? { contextHealth } : {}),
         ...(traceEnabled ? { trace: true } : {}),
-        ...(conversationMode && conversationMode !== 'assistant'
-          ? { mode: conversationMode }
-          : {}),
+        ...(conversationMode && conversationMode !== 'assistant' ? { mode: conversationMode } : {}),
         ...(ragOptions
           ? { retrievalProfile: ragOptions.profile, retrievalDepth: ragOptions.depth }
           : {}),

@@ -12,12 +12,18 @@ test.describe('Agent 4: Ecosystem — app drawer, iframes, integrations', () => 
 
   test('apps drawer button exists in more menu', async ({ page }) => {
     // The Ecosystem Apps button is inside the header "more" menu (3-dot or kebab)
-    const moreBtn = page.locator('button[aria-label*="more" i], button[aria-label*="menu" i], button[aria-label*="option" i]').first();
+    const moreBtn = page
+      .locator(
+        'button[aria-label*="more" i], button[aria-label*="menu" i], button[aria-label*="option" i]',
+      )
+      .first();
     const moreVisible = await moreBtn.isVisible({ timeout: 3000 }).catch(() => false);
     if (moreVisible) {
       await moreBtn.click();
       await page.waitForTimeout(300);
-      const appsBtn = page.locator('button[aria-label="Open Ecosystem Apps"], button:has-text("Ecosystem Apps")').first();
+      const appsBtn = page
+        .locator('button[aria-label="Open Ecosystem Apps"], button:has-text("Ecosystem Apps")')
+        .first();
       await expect(appsBtn).toBeVisible({ timeout: 3000 });
     } else {
       // Button might be directly visible in wider layouts
@@ -37,7 +43,16 @@ test.describe('Agent 4: Ecosystem — app drawer, iframes, integrations', () => 
     await page.waitForTimeout(1000);
 
     // Check for known ecosystem app names (broader list to match possible labels)
-    const knownApps = ['MIB007', 'Router', 'Gateway', 'CortexDB', 'Cortex', 'StorePulse', 'Marketplace', 'Dashboard'];
+    const knownApps = [
+      'MIB007',
+      'Router',
+      'Gateway',
+      'CortexDB',
+      'Cortex',
+      'StorePulse',
+      'Marketplace',
+      'Dashboard',
+    ];
     let foundCount = 0;
     for (const app of knownApps) {
       const el = page.locator(`text=${app}`).first();
@@ -48,7 +63,11 @@ test.describe('Agent 4: Ecosystem — app drawer, iframes, integrations', () => 
 
     if (foundCount === 0) {
       // Drawer may not have opened or uses different names — try button approach
-      const appsBtn = page.locator('button[aria-label*="Ecosystem" i], button[aria-label*="Apps" i], button:has-text("Apps")').first();
+      const appsBtn = page
+        .locator(
+          'button[aria-label*="Ecosystem" i], button[aria-label*="Apps" i], button:has-text("Apps")',
+        )
+        .first();
       const hasBtn = await appsBtn.isVisible({ timeout: 2000 }).catch(() => false);
       if (hasBtn) {
         await appsBtn.click();

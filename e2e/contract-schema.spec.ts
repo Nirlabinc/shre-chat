@@ -48,4 +48,3 @@ test.describe('Agent 15: Contract Schema — critical payload shape checks', () 
     expect(obj(body)).toBe(true);
   });
 });
-

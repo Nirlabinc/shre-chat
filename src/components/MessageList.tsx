@@ -3,7 +3,11 @@ import type { Virtualizer } from '@tanstack/react-virtual';
 import type { ChatMessage } from '../router-client';
 import type { UserProfile } from '../store';
 import type { ProcessRun } from './process-bar/types';
-import MessageBubble, { SystemEventChip, SwitchNoticeChip, ToolExecutionChip } from './MessageBubble';
+import MessageBubble, {
+  SystemEventChip,
+  SwitchNoticeChip,
+  ToolExecutionChip,
+} from './MessageBubble';
 import { BrowserApprovalCard } from './message-parts/BrowserApprovalCard';
 import type { ToolExecStep } from './MessageBubble';
 import { WelcomeScreen } from './WelcomeScreen';

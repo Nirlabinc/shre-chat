@@ -1,7 +1,7 @@
 // @ts-check
 // Notification routes — cross-app real-time notifications in chat
 // Subscribes to Redis event bus for task/service/agent events and stores in SQLite
-import { randomUUID } from "node:crypto";
+import { randomUUID } from 'node:crypto';
 
 /**
  * @typedef {object} NotificationDeps
@@ -12,157 +12,157 @@ import { randomUUID } from "node:crypto";
 
 /** Event type → human-readable formatter */
 const EVENT_FORMATTERS = {
-  "task.completed": (data) => ({
-    type: "task.completed",
-    title: `Agent finished: ${data.title || data.task_title || "task"}`,
+  'task.completed': (data) => ({
+    type: 'task.completed',
+    title: `Agent finished: ${data.title || data.task_title || 'task'}`,
     body: data.summary || data.agent || null,
-    source: data.agent || "fleet",
+    source: data.agent || 'fleet',
   }),
-  "task.failed": (data) => ({
-    type: "task.failed",
-    title: `Task failed: ${data.title || data.task_title || "task"}`,
+  'task.failed': (data) => ({
+    type: 'task.failed',
+    title: `Task failed: ${data.title || data.task_title || 'task'}`,
     body: data.reason || data.error || null,
-    source: data.agent || "fleet",
+    source: data.agent || 'fleet',
   }),
-  "task.started": (data) => ({
-    type: "task.started",
-    title: `Agent picked up: ${data.title || data.task_title || "task"}`,
+  'task.started': (data) => ({
+    type: 'task.started',
+    title: `Agent picked up: ${data.title || data.task_title || 'task'}`,
     body: data.agent ? `Assigned to ${data.agent}` : null,
-    source: data.agent || "fleet",
+    source: data.agent || 'fleet',
   }),
-  "task.assigned": (data) => ({
-    type: "task.assigned",
-    title: `Task assigned: ${data.title || data.task_title || "task"}`,
+  'task.assigned': (data) => ({
+    type: 'task.assigned',
+    title: `Task assigned: ${data.title || data.task_title || 'task'}`,
     body: data.agent ? `Assigned to ${data.agent}` : null,
-    source: data.assigned_by || "fleet",
+    source: data.assigned_by || 'fleet',
   }),
-  "task.unblocked": (data) => ({
-    type: "task.unblocked",
-    title: `Task unblocked: ${data.title || data.task_title || "task"}`,
-    body: data.reason || "Dependencies resolved",
-    source: data.agent || "fleet",
+  'task.unblocked': (data) => ({
+    type: 'task.unblocked',
+    title: `Task unblocked: ${data.title || data.task_title || 'task'}`,
+    body: data.reason || 'Dependencies resolved',
+    source: data.agent || 'fleet',
   }),
-  "service.unhealthy": (data) => ({
-    type: "service.unhealthy",
-    title: `${data.service || data.name || "Service"} is down`,
+  'service.unhealthy': (data) => ({
+    type: 'service.unhealthy',
+    title: `${data.service || data.name || 'Service'} is down`,
     body: data.reason || data.error || null,
-    source: data.service || "monitor",
+    source: data.service || 'monitor',
   }),
-  "service.started": (data) => ({
-    type: "service.started",
-    title: `${data.service || data.name || "Service"} is back up`,
+  'service.started': (data) => ({
+    type: 'service.started',
+    title: `${data.service || data.name || 'Service'} is back up`,
     body: null,
-    source: data.service || "monitor",
+    source: data.service || 'monitor',
   }),
-  "agent.quality_alert": (data) => ({
-    type: "agent.quality_alert",
-    title: `Quality score dropped on ${data.task || data.title || "task"}`,
+  'agent.quality_alert': (data) => ({
+    type: 'agent.quality_alert',
+    title: `Quality score dropped on ${data.task || data.title || 'task'}`,
     body: data.score != null ? `Score: ${data.score}` : null,
-    source: data.agent || "scorer",
+    source: data.agent || 'scorer',
   }),
-  "fleet.agent_status": (data) => ({
-    type: "fleet.agent_status",
-    title: `Agent ${data.name || data.agent || "unknown"} went ${data.status || "offline"}`,
+  'fleet.agent_status': (data) => ({
+    type: 'fleet.agent_status',
+    title: `Agent ${data.name || data.agent || 'unknown'} went ${data.status || 'offline'}`,
     body: null,
-    source: "fleet",
+    source: 'fleet',
   }),
-  "fleet.agent.stuck": (data) => ({
-    type: "fleet.agent.stuck",
-    title: `Agent ${data.agentId || "unknown"} is stuck`,
-    body: `Heartbeat missed ${data.missedCount} times. Task: ${data.taskId?.slice(0, 8) || "unknown"}`,
-    source: "fleet",
+  'fleet.agent.stuck': (data) => ({
+    type: 'fleet.agent.stuck',
+    title: `Agent ${data.agentId || 'unknown'} is stuck`,
+    body: `Heartbeat missed ${data.missedCount} times. Task: ${data.taskId?.slice(0, 8) || 'unknown'}`,
+    source: 'fleet',
   }),
-  "fleet.agent.dead": (data) => ({
-    type: "fleet.agent.dead",
-    title: `Agent ${data.agentId || "unknown"} is dead`,
-    body: `Heartbeat lost after ${data.missedCount} misses. Triggering recovery for task ${data.taskId?.slice(0, 8) || "unknown"}`,
-    source: "fleet",
+  'fleet.agent.dead': (data) => ({
+    type: 'fleet.agent.dead',
+    title: `Agent ${data.agentId || 'unknown'} is dead`,
+    body: `Heartbeat lost after ${data.missedCount} misses. Triggering recovery for task ${data.taskId?.slice(0, 8) || 'unknown'}`,
+    source: 'fleet',
   }),
-  "fleet.agent.recovered": (data) => ({
-    type: "fleet.agent.recovered",
-    title: `Agent ${data.agentId || "unknown"} recovered`,
-    body: `Heartbeat resumed for task ${data.taskId?.slice(0, 8) || "unknown"}`,
-    source: "fleet",
+  'fleet.agent.recovered': (data) => ({
+    type: 'fleet.agent.recovered',
+    title: `Agent ${data.agentId || 'unknown'} recovered`,
+    body: `Heartbeat resumed for task ${data.taskId?.slice(0, 8) || 'unknown'}`,
+    source: 'fleet',
   }),
-  "fleet.task.degraded": (data) => ({
-    type: "fleet.task.degraded",
+  'fleet.task.degraded': (data) => ({
+    type: 'fleet.task.degraded',
     title: `Fleet Task Degraded`,
     body: `Task ${data.taskId?.slice(0, 8)} failed to spawn on ${data.agent}. Error: ${data.error}`,
-    source: "fleet",
+    source: 'fleet',
   }),
-  "fleet.agent.crash_unrecoverable": (data) => ({
-    type: "fleet.agent.crash_unrecoverable",
+  'fleet.agent.crash_unrecoverable': (data) => ({
+    type: 'fleet.agent.crash_unrecoverable',
     title: `Agent Crash Unrecoverable`,
     body: `Agent ${data.agentId} crashed permanently on task ${data.taskId?.slice(0, 8)}`,
-    source: "fleet",
+    source: 'fleet',
   }),
-  "deploy.monitor.breach": (data) => ({
-    type: "deploy.monitor.breach",
+  'deploy.monitor.breach': (data) => ({
+    type: 'deploy.monitor.breach',
     title: `Deployment Breach: ${data.service}`,
     body: `Service ${data.service} breached health thresholds. Breaches: ${JSON.stringify(data.breaches)}`,
-    source: "fleet",
+    source: 'fleet',
   }),
-  "fleet.code_quality": (data) => ({
-    type: "fleet.code_quality",
+  'fleet.code_quality': (data) => ({
+    type: 'fleet.code_quality',
     title: `Code Quality Scored: ${data.taskId?.slice(0, 8)}`,
-    body: `Score: ${data.score}/100. Issues: ${data.issues || "none"}`,
-    source: "checker",
+    body: `Score: ${data.score}/100. Issues: ${data.issues || 'none'}`,
+    source: 'checker',
   }),
-  "fleet.done-gate.failed": (data) => ({
-    type: "fleet.done-gate.failed",
+  'fleet.done-gate.failed': (data) => ({
+    type: 'fleet.done-gate.failed',
     title: `Definition of Done Failed`,
     body: `Task ${data.taskId?.slice(0, 8)} did not meet completion criteria: ${data.reason}`,
-    source: "checker",
+    source: 'checker',
   }),
-  "fleet.verify.passed": (data) => ({
-    type: "fleet.verify.passed",
+  'fleet.verify.passed': (data) => ({
+    type: 'fleet.verify.passed',
     title: `Verification Passed`,
     body: `Agent ${data.agentId} successfully verified changes for task ${data.taskId?.slice(0, 8)}`,
-    source: "verify",
+    source: 'verify',
   }),
-  "fleet.verify.fix_created": (data) => ({
-    type: "fleet.verify.fix_created",
+  'fleet.verify.fix_created': (data) => ({
+    type: 'fleet.verify.fix_created',
     title: `Verification Failed - Fix Created`,
     body: `Verification failed for task ${data.taskId?.slice(0, 8)}. Ellie has created a fix and is retrying.`,
-    source: "verify",
+    source: 'verify',
   }),
-  "wave.started": (data) => ({
-    type: "wave.started",
+  'wave.started': (data) => ({
+    type: 'wave.started',
     title: `Wave ${data.index + 1} Started`,
     body: `Project ${data.projectId}: Processing ${data.taskCount} tasks.`,
-    source: "orchestrator",
+    source: 'orchestrator',
   }),
-  "wave.completed": (data) => ({
-    type: "wave.completed",
+  'wave.completed': (data) => ({
+    type: 'wave.completed',
     title: `Wave ${data.index + 1} Completed`,
     body: `Project ${data.projectId}: Wave finished with ${data.successCount} successes.`,
-    source: "orchestrator",
+    source: 'orchestrator',
   }),
-  "twin.divergence": (data) => ({
-    type: "twin.divergence",
+  'twin.divergence': (data) => ({
+    type: 'twin.divergence',
     title: `Twin Divergence Detected`,
     body: `Models diverged on task ${data.taskId?.slice(0, 8)}. Divergence score: ${data.divergence}. Review recommended.`,
-    source: "twin",
+    source: 'twin',
   }),
-  "anomaly.dispatched": (data) => ({
-    type: "anomaly.dispatched",
-    title: `Auto-dispatched: ${data.anomaly_type || "anomaly"} → ${data.agent || "agent"}`,
+  'anomaly.dispatched': (data) => ({
+    type: 'anomaly.dispatched',
+    title: `Auto-dispatched: ${data.anomaly_type || 'anomaly'} → ${data.agent || 'agent'}`,
     body: data.message || data.title || null,
-    source: "monitor",
+    source: 'monitor',
   }),
-  "prediction.alert.fired": (data) => ({
-    type: "prediction.alert.fired",
-    title: `${data.severity === "critical" ? "🚨" : "⚠️"} ${data.message || `Alert: ${data.metric}`}`,
+  'prediction.alert.fired': (data) => ({
+    type: 'prediction.alert.fired',
+    title: `${data.severity === 'critical' ? '🚨' : '⚠️'} ${data.message || `Alert: ${data.metric}`}`,
     body: data.diagnostic
-      ? `${data.diagnostic.suggestedActions?.[0] || ""} | Confidence: ${Math.round((data.confidence?.score || 0) * 100)}%`
-      : `Value: ${data.value}${data.threshold != null ? ` (threshold: ${data.threshold})` : ""}`,
-    source: "prediction",
+      ? `${data.diagnostic.suggestedActions?.[0] || ''} | Confidence: ${Math.round((data.confidence?.score || 0) * 100)}%`
+      : `Value: ${data.value}${data.threshold != null ? ` (threshold: ${data.threshold})` : ''}`,
+    source: 'prediction',
   }),
-  "prediction.alert.acknowledged": (data) => ({
-    type: "prediction.alert.acknowledged",
+  'prediction.alert.acknowledged': (data) => ({
+    type: 'prediction.alert.acknowledged',
     title: `Alert acknowledged: ${data.metric}`,
     body: null,
-    source: "prediction",
+    source: 'prediction',
   }),
 };
 
@@ -178,7 +178,7 @@ function defaultFormatter(eventType, data) {
     type: eventType,
     title: `${eventType}: ${name}`,
     body: data.summary || data.message || data.reason || null,
-    source: data.source || data.service || data.agent || "system",
+    source: data.source || data.service || data.agent || 'system',
   };
 }
 
@@ -198,8 +198,12 @@ export function registerNotificationRoutes({ log, eventBus, chatDb }) {
     WHERE created_at > ? ORDER BY created_at DESC LIMIT ?
   `);
   const stmtMarkRead = chatDb.prepare(`UPDATE notifications SET read = 1 WHERE id = ?`);
-  const stmtUnreadCount = chatDb.prepare(`SELECT COUNT(*) as count FROM notifications WHERE read = 0`);
-  const stmtUnreadByType = chatDb.prepare(`SELECT type, COUNT(*) as count FROM notifications WHERE read = 0 GROUP BY type`);
+  const stmtUnreadCount = chatDb.prepare(
+    `SELECT COUNT(*) as count FROM notifications WHERE read = 0`,
+  );
+  const stmtUnreadByType = chatDb.prepare(
+    `SELECT type, COUNT(*) as count FROM notifications WHERE read = 0 GROUP BY type`,
+  );
   const stmtPrune = chatDb.prepare(`DELETE FROM notifications WHERE created_at < ?`);
   const stmtDelete = chatDb.prepare(`DELETE FROM notifications WHERE id = ?`);
   const stmtMarkReadBulk = chatDb.prepare(`UPDATE notifications SET read = 1 WHERE id = ?`);
@@ -229,13 +233,20 @@ export function registerNotificationRoutes({ log, eventBus, chatDb }) {
         try {
           const formatter = EVENT_FORMATTERS[eventType];
           const notification = formatter
-            ? formatter(typeof data === "string" ? { title: data } : data)
-            : defaultFormatter(eventType, typeof data === "string" ? { title: data } : data);
+            ? formatter(typeof data === 'string' ? { title: data } : data)
+            : defaultFormatter(eventType, typeof data === 'string' ? { title: data } : data);
           const id = randomUUID();
-          stmtInsert.run(id, notification.type, notification.title, notification.body, notification.source, Date.now());
-          log.debug("Notification stored", { id, type: notification.type });
+          stmtInsert.run(
+            id,
+            notification.type,
+            notification.title,
+            notification.body,
+            notification.source,
+            Date.now(),
+          );
+          log.debug('Notification stored', { id, type: notification.type });
         } catch (err) {
-          log.error("Failed to store notification", { eventType }, err);
+          log.error('Failed to store notification', { eventType }, err);
         }
       }
     });
@@ -243,7 +254,7 @@ export function registerNotificationRoutes({ log, eventBus, chatDb }) {
     try {
       txInsertBatch(batch);
     } catch (err) {
-      log.error("Failed to flush notification batch", { count: batch.length }, err);
+      log.error('Failed to flush notification batch', { count: batch.length }, err);
     }
   }
 
@@ -274,14 +285,18 @@ export function registerNotificationRoutes({ log, eventBus, chatDb }) {
     stmtPrune.run(Date.now() - 7 * 24 * 60 * 60 * 1000);
     // Prune escalation noise: keep only the 5 most recent per noisy type
     for (const noisyType of ['ellie.escalation', 'ellie.failed', 'error.escalation']) {
-      chatDb.prepare(`
+      chatDb
+        .prepare(
+          `
         DELETE FROM notifications WHERE type = ? AND id NOT IN (
           SELECT id FROM notifications WHERE type = ? ORDER BY created_at DESC LIMIT 5
         )
-      `).run(noisyType, noisyType);
+      `,
+        )
+        .run(noisyType, noisyType);
     }
   } catch (err) {
-    log.warn("Failed to prune old notifications on startup", {}, err);
+    log.warn('Failed to prune old notifications on startup', {}, err);
   }
 
   // Diversified query: fetch latest per type to avoid one noisy type burying others
@@ -292,9 +307,9 @@ export function registerNotificationRoutes({ log, eventBus, chatDb }) {
 
   return async function handleNotificationRoute(req, res, url, { json, collectBody }) {
     // GET /api/notifications?since=<timestamp>&limit=20
-    if (url.pathname === "/api/notifications" && req.method === "GET") {
-      const since = Number(url.searchParams.get("since")) || 0;
-      const limit = Math.min(Number(url.searchParams.get("limit")) || 20, 100);
+    if (url.pathname === '/api/notifications' && req.method === 'GET') {
+      const since = Number(url.searchParams.get('since')) || 0;
+      const limit = Math.min(Number(url.searchParams.get('limit')) || 20, 100);
       try {
         // Fetch 3x the limit then deduplicate by type — ensure each type gets representation
         const rows = stmtGetDiversified.all(since, limit * 3);
@@ -329,89 +344,99 @@ export function registerNotificationRoutes({ log, eventBus, chatDb }) {
         }
         // Sort final result by created_at descending
         picked.sort((a, b) => b.created_at - a.created_at);
-        return json(res, { notifications: picked.map(r => ({
-          id: r.id,
-          type: r.type,
-          title: r.title,
-          body: r.body,
-          source: r.source,
-          read: !!r.read,
-          createdAt: r.created_at,
-        }))});
+        return json(res, {
+          notifications: picked.map((r) => ({
+            id: r.id,
+            type: r.type,
+            title: r.title,
+            body: r.body,
+            source: r.source,
+            read: !!r.read,
+            createdAt: r.created_at,
+          })),
+        });
       } catch (err) {
-        log.error("Failed to fetch notifications", {}, err);
+        log.error('Failed to fetch notifications', {}, err);
         return json(res, { notifications: [] });
       }
     }
 
     // PATCH /api/notifications/:id/read
-    if (url.pathname.match(/^\/api\/notifications\/[^/]+\/read$/) && req.method === "PATCH") {
-      const id = url.pathname.split("/")[3];
+    if (url.pathname.match(/^\/api\/notifications\/[^/]+\/read$/) && req.method === 'PATCH') {
+      const id = url.pathname.split('/')[3];
       try {
         stmtMarkRead.run(id);
         return json(res, { ok: true });
       } catch (err) {
-        log.error("Failed to mark notification read", { id }, err);
-        return json(res, { error: "Failed to mark read" }, 500);
+        log.error('Failed to mark notification read', { id }, err);
+        return json(res, { error: 'Failed to mark read' }, 500);
       }
     }
 
     // POST /api/notifications/mark-read — bulk mark as read
-    if (url.pathname === "/api/notifications/mark-read" && req.method === "POST") {
+    if (url.pathname === '/api/notifications/mark-read' && req.method === 'POST') {
       let body;
-      try { body = await collectBody(req); } catch { return json(res, { error: "Body too large" }, 413); }
+      try {
+        body = await collectBody(req);
+      } catch {
+        return json(res, { error: 'Body too large' }, 413);
+      }
       try {
         const { ids } = JSON.parse(body);
         if (!Array.isArray(ids) || ids.length === 0) {
-          return json(res, { error: "ids must be a non-empty array" }, 400);
+          return json(res, { error: 'ids must be a non-empty array' }, 400);
         }
         if (ids.length > 500) {
-          return json(res, { error: "Maximum 500 ids per request" }, 400);
+          return json(res, { error: 'Maximum 500 ids per request' }, 400);
         }
         txMarkReadBulk(ids);
         return json(res, { ok: true, count: ids.length });
       } catch (err) {
-        log.error("Failed to bulk mark notifications read", {}, err);
+        log.error('Failed to bulk mark notifications read', {}, err);
         return json(res, { error: err.message }, 500);
       }
     }
 
     // DELETE /api/notifications/bulk — bulk delete
-    if (url.pathname === "/api/notifications/bulk" && req.method === "DELETE") {
+    if (url.pathname === '/api/notifications/bulk' && req.method === 'DELETE') {
       let body;
-      try { body = await collectBody(req); } catch { return json(res, { error: "Body too large" }, 413); }
+      try {
+        body = await collectBody(req);
+      } catch {
+        return json(res, { error: 'Body too large' }, 413);
+      }
       try {
         const { ids } = JSON.parse(body);
         if (!Array.isArray(ids) || ids.length === 0) {
-          return json(res, { error: "ids must be a non-empty array" }, 400);
+          return json(res, { error: 'ids must be a non-empty array' }, 400);
         }
         if (ids.length > 500) {
-          return json(res, { error: "Maximum 500 ids per request" }, 400);
+          return json(res, { error: 'Maximum 500 ids per request' }, 400);
         }
         txDeleteBulk(ids);
         return json(res, { ok: true, count: ids.length });
       } catch (err) {
-        log.error("Failed to bulk delete notifications", {}, err);
+        log.error('Failed to bulk delete notifications', {}, err);
         return json(res, { error: err.message }, 500);
       }
     }
 
     // DELETE /api/notifications/:id — delete single notification
     const deleteMatch = url.pathname.match(/^\/api\/notifications\/([^/]+)$/);
-    if (deleteMatch && req.method === "DELETE") {
+    if (deleteMatch && req.method === 'DELETE') {
       const id = deleteMatch[1];
       try {
         const result = stmtDelete.run(id);
-        if (result.changes === 0) return json(res, { error: "Notification not found" }, 404);
+        if (result.changes === 0) return json(res, { error: 'Notification not found' }, 404);
         return json(res, { ok: true, id });
       } catch (err) {
-        log.error("Failed to delete notification", { id }, err);
+        log.error('Failed to delete notification', { id }, err);
         return json(res, { error: err.message }, 500);
       }
     }
 
     // GET /api/notifications/unread-count — with breakdown by type
-    if (url.pathname === "/api/notifications/unread-count" && req.method === "GET") {
+    if (url.pathname === '/api/notifications/unread-count' && req.method === 'GET') {
       try {
         const row = stmtUnreadCount.get();
         const typeRows = stmtUnreadByType.all();
@@ -422,7 +447,7 @@ export function registerNotificationRoutes({ log, eventBus, chatDb }) {
         }
         return json(res, { count: row?.count || 0, byType });
       } catch (err) {
-        log.error("Failed to count unread notifications", {}, err);
+        log.error('Failed to count unread notifications', {}, err);
         return json(res, { count: 0, byType: {} });
       }
     }

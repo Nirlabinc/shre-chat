@@ -19,10 +19,14 @@ const AUTO_DISMISS_MS = 8000;
 
 function toastAccent(status: GitHubNotification['status']): string {
   switch (status) {
-    case 'success': return '#2eb886';
-    case 'failure': return '#e01e5a';
-    case 'warning': return '#ecb22e';
-    default:        return '#4a90e2';
+    case 'success':
+      return '#2eb886';
+    case 'failure':
+      return '#e01e5a';
+    case 'warning':
+      return '#ecb22e';
+    default:
+      return '#4a90e2';
   }
 }
 
@@ -36,10 +40,14 @@ function toastIcon(n: GitHubNotification): string {
 
 function eventLabel(n: GitHubNotification): string {
   switch (n.event) {
-    case 'ai_review': return 'AI Review';
-    case 'promote':   return 'Promotion';
-    case 'deploy':    return n.env ? `Deploy → ${n.env}` : 'Deploy';
-    default:          return 'CI/CD';
+    case 'ai_review':
+      return 'AI Review';
+    case 'promote':
+      return 'Promotion';
+    case 'deploy':
+      return n.env ? `Deploy → ${n.env}` : 'Deploy';
+    default:
+      return 'CI/CD';
   }
 }
 
@@ -68,23 +76,23 @@ function SingleToast({ toast, onDismiss }: SingleToastProps) {
         minWidth: 280,
         maxWidth: 360,
         boxShadow: '0 4px 16px rgba(0,0,0,0.4)',
-        animation: exiting
-          ? 'ci-toast-out 0.25s ease-in forwards'
-          : 'ci-toast-in 0.25s ease-out',
+        animation: exiting ? 'ci-toast-out 0.25s ease-in forwards' : 'ci-toast-in 0.25s ease-out',
         cursor: 'default',
       }}
     >
       {/* Header row */}
       <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
         <span style={{ fontSize: 14 }}>{toastIcon(n)}</span>
-        <span style={{
-          fontSize: 11,
-          fontWeight: 600,
-          color: accent,
-          textTransform: 'uppercase',
-          letterSpacing: '0.04em',
-          flex: 1,
-        }}>
+        <span
+          style={{
+            fontSize: 11,
+            fontWeight: 600,
+            color: accent,
+            textTransform: 'uppercase',
+            letterSpacing: '0.04em',
+            flex: 1,
+          }}
+        >
           {eventLabel(n)}
         </span>
         <button
@@ -105,22 +113,26 @@ function SingleToast({ toast, onDismiss }: SingleToastProps) {
       </div>
 
       {/* Title */}
-      <div style={{
-        fontSize: 13,
-        fontWeight: 600,
-        color: 'var(--c-text-1, #eee)',
-        lineHeight: 1.3,
-      }}>
+      <div
+        style={{
+          fontSize: 13,
+          fontWeight: 600,
+          color: 'var(--c-text-1, #eee)',
+          lineHeight: 1.3,
+        }}
+      >
         {n.title}
       </div>
 
       {/* Body (optional) */}
       {n.body && (
-        <div style={{
-          fontSize: 12,
-          color: 'var(--c-text-2, #999)',
-          lineHeight: 1.4,
-        }}>
+        <div
+          style={{
+            fontSize: 12,
+            color: 'var(--c-text-2, #999)',
+            lineHeight: 1.4,
+          }}
+        >
           {n.body}
         </div>
       )}
@@ -128,22 +140,26 @@ function SingleToast({ toast, onDismiss }: SingleToastProps) {
       {/* Footer: env / branch / link */}
       <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginTop: 2 }}>
         {n.env && (
-          <span style={{
-            fontSize: 10,
-            background: 'var(--c-bg-2, #222)',
-            color: 'var(--c-text-3, #666)',
-            borderRadius: 4,
-            padding: '1px 5px',
-          }}>
+          <span
+            style={{
+              fontSize: 10,
+              background: 'var(--c-bg-2, #222)',
+              color: 'var(--c-text-3, #666)',
+              borderRadius: 4,
+              padding: '1px 5px',
+            }}
+          >
             {n.env}
           </span>
         )}
         {n.verdict && (
-          <span style={{
-            fontSize: 10,
-            color: accent,
-            fontWeight: 600,
-          }}>
+          <span
+            style={{
+              fontSize: 10,
+              color: accent,
+              fontWeight: 600,
+            }}
+          >
             {n.verdict}
           </span>
         )}
@@ -174,7 +190,7 @@ export function CINotificationToast() {
 
   const dismiss = useCallback((id: string) => {
     // Start exit animation
-    setToasts((prev) => prev.map((t) => t.id === id ? { ...t, exiting: true } : t));
+    setToasts((prev) => prev.map((t) => (t.id === id ? { ...t, exiting: true } : t)));
     // Remove after animation
     setTimeout(() => {
       setToasts((prev) => prev.filter((t) => t.id !== id));
@@ -185,20 +201,26 @@ export function CINotificationToast() {
     }, 260);
   }, []);
 
-  const onNotification = useCallback((n: GitHubNotification) => {
-    const id = `${Date.now()}-${Math.random().toString(36).slice(2)}`;
-    setToasts((prev) => [{ id, notification: n, exiting: false }, ...prev].slice(0, MAX_TOASTS));
+  const onNotification = useCallback(
+    (n: GitHubNotification) => {
+      const id = `${Date.now()}-${Math.random().toString(36).slice(2)}`;
+      setToasts((prev) => [{ id, notification: n, exiting: false }, ...prev].slice(0, MAX_TOASTS));
 
-    const timer = setTimeout(() => dismiss(id), AUTO_DISMISS_MS);
-    timersRef.current.set(id, timer);
-  }, [dismiss]);
+      const timer = setTimeout(() => dismiss(id), AUTO_DISMISS_MS);
+      timersRef.current.set(id, timer);
+    },
+    [dismiss],
+  );
 
   useGitHubPulse(onNotification);
 
   // Cleanup all timers on unmount
   useEffect(() => {
     const timers = timersRef.current;
-    return () => { timers.forEach(clearTimeout); timers.clear(); };
+    return () => {
+      timers.forEach(clearTimeout);
+      timers.clear();
+    };
   }, []);
 
   if (toasts.length === 0) return null;

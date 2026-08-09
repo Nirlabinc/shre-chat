@@ -1028,7 +1028,10 @@ export function MarketplaceView() {
                   setActivating(false);
                   setActivateMsg(
                     r.ok
-                      ? { ok: true, text: `Activated "${selectedItem.name}" — skills linked to your agents.` }
+                      ? {
+                          ok: true,
+                          text: `Activated "${selectedItem.name}" — skills linked to your agents.`,
+                        }
                       : { ok: false, text: `Activation failed: ${r.error ?? 'unknown error'}` },
                   );
                   if (r.ok) setSelectedItem({ ...selectedItem, activated: true });

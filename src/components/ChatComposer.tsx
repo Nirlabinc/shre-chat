@@ -561,12 +561,14 @@ export function ChatComposer(props: ChatComposerProps) {
 
         {/* Multi-task fan-out suggestion */}
         {fanoutSummary && !slashOpen && !mentionOpen && !toolOpen && (
-          <div className="max-w-3xl mx-auto mb-1 flex items-center gap-2 px-3 py-1.5 rounded-lg text-[11px]"
+          <div
+            className="max-w-3xl mx-auto mb-1 flex items-center gap-2 px-3 py-1.5 rounded-lg text-[11px]"
             style={{ background: 'var(--c-accent-soft, var(--c-bg-3))', color: 'var(--c-text-3)' }}
           >
             <span>🧩</span>
             <span className="flex-1">
-              Looks like <strong>{fanoutSummary}</strong> — run them in parallel via the orchestrator?
+              Looks like <strong>{fanoutSummary}</strong> — run them in parallel via the
+              orchestrator?
             </span>
             <button
               onMouseDown={(e) => {

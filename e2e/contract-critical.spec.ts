@@ -7,9 +7,9 @@ type EndpointSpec = {
   auth?: boolean;
 };
 
-const contract = JSON.parse(
-  readFileSync(join(process.cwd(), 'contract.json'), 'utf8'),
-) as { endpoints?: Record<string, EndpointSpec> };
+const contract = JSON.parse(readFileSync(join(process.cwd(), 'contract.json'), 'utf8')) as {
+  endpoints?: Record<string, EndpointSpec>;
+};
 
 function hasKeys(obj: unknown, keys: string[]) {
   if (!obj || typeof obj !== 'object') return false;

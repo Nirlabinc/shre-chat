@@ -1,9 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import {
-  parseComposerToken,
-  applyToolToken,
-  extractToolTokens,
-} from '../lib/composer-grammar';
+import { parseComposerToken, applyToolToken, extractToolTokens } from '../lib/composer-grammar';
 
 describe('parseComposerToken', () => {
   it('returns none for plain text', () => {

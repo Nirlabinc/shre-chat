@@ -23,19 +23,19 @@ test.describe('Terminal — mobile, persistence, foldable', () => {
   async function openTerminal(page: import('@playwright/test').Page) {
     // Terminal toggle is in the composer toolbar (title "Open terminal" / "Close terminal")
     const termBtn = page.locator('button[title="Open terminal"]');
-    if (await termBtn.count() > 0) {
+    if ((await termBtn.count()) > 0) {
       await termBtn.first().click();
       await page.waitForTimeout(800);
     } else {
       // Terminal might already be open or button not found
       const closeBtn = page.locator('button[title="Close terminal"]');
-      if (await closeBtn.count() === 0) return false;
+      if ((await closeBtn.count()) === 0) return false;
       // Already open — no need to click
     }
 
     // In tab mode (mobile), the Terminal tab must be active to see .xterm-screen
     const termTab = page.locator('[role="tab"][aria-label="Terminal view"]');
-    if (await termTab.count() > 0) {
+    if ((await termTab.count()) > 0) {
       const isSelected = await termTab.getAttribute('aria-selected');
       if (isSelected !== 'true') {
         await termTab.click();
@@ -165,7 +165,7 @@ test.describe('Terminal — mobile, persistence, foldable', () => {
 
       // In tab mode after fold, ensure Terminal tab is selected
       const termTab = page.locator('[role="tab"][aria-label="Terminal view"]');
-      if (await termTab.count() > 0) {
+      if ((await termTab.count()) > 0) {
         const isSelected = await termTab.getAttribute('aria-selected');
         if (isSelected !== 'true') await termTab.click();
         await page.waitForTimeout(300);
@@ -178,7 +178,9 @@ test.describe('Terminal — mobile, persistence, foldable', () => {
       const box = await termCanvas.boundingBox();
       expect(box).toBeTruthy();
       expect(box!.width).toBeGreaterThan(350);
-      console.log(`INFO: Terminal after fold: ${Math.round(box!.width)}x${Math.round(box!.height)}`);
+      console.log(
+        `INFO: Terminal after fold: ${Math.round(box!.width)}x${Math.round(box!.height)}`,
+      );
 
       // "Unfold" — expand back
       await page.setViewportSize({ width: 884, height: 1104 });
@@ -188,7 +190,9 @@ test.describe('Terminal — mobile, persistence, foldable', () => {
       expect(boxUnfolded).toBeTruthy();
       // At 884px with sidebar visible (~230px), terminal should be ~550-650px wide
       expect(boxUnfolded!.width).toBeGreaterThan(500);
-      console.log(`INFO: Terminal after unfold: ${Math.round(boxUnfolded!.width)}x${Math.round(boxUnfolded!.height)}`);
+      console.log(
+        `INFO: Terminal after unfold: ${Math.round(boxUnfolded!.width)}x${Math.round(boxUnfolded!.height)}`,
+      );
     });
   });
 
@@ -255,8 +259,8 @@ test.describe('Terminal — mobile, persistence, foldable', () => {
       // The WebSocket URL should include the session parameter
       const wsUrls = await page.evaluate(() => {
         return (performance.getEntriesByType('resource') as PerformanceResourceTiming[])
-          .filter(e => e.name.includes('/ws/terminal'))
-          .map(e => e.name);
+          .filter((e) => e.name.includes('/ws/terminal'))
+          .map((e) => e.name);
       });
       // Note: WebSocket connections may not appear in resource timing on all browsers
       console.log(`INFO: Terminal WS connections found in resource timing: ${wsUrls.length}`);
@@ -272,7 +276,9 @@ test.describe('Terminal — mobile, persistence, foldable', () => {
       await waitForApp(page);
 
       // Find the Claude CLI button (code brackets icon, title contains "CLI")
-      const cliBtn = page.locator('button[title*="Claude CLI" i], button[aria-label*="Claude CLI" i]');
+      const cliBtn = page.locator(
+        'button[title*="Claude CLI" i], button[aria-label*="Claude CLI" i]',
+      );
       const count = await cliBtn.count();
       if (count === 0) {
         test.skip(true, 'Claude CLI button not found');
@@ -310,8 +316,13 @@ test.describe('Terminal — mobile, persistence, foldable', () => {
       await page.setViewportSize({ width: 390, height: 844 });
       await waitForApp(page);
 
-      const cliBtn = page.locator('button[title*="Claude CLI" i], button[aria-label*="Claude CLI" i]');
-      const visible = await cliBtn.first().isVisible({ timeout: 3000 }).catch(() => false);
+      const cliBtn = page.locator(
+        'button[title*="Claude CLI" i], button[aria-label*="Claude CLI" i]',
+      );
+      const visible = await cliBtn
+        .first()
+        .isVisible({ timeout: 3000 })
+        .catch(() => false);
       console.log(`INFO: Claude CLI button visible on mobile: ${visible}`);
       // Should be accessible on mobile
       if (visible) {
@@ -350,6 +361,8 @@ test.describe('Terminal — mobile, persistence, foldable', () => {
     expect(box).toBeTruthy();
     // In landscape at 844px with sidebar (~230px), terminal should be ~500-600px
     expect(box!.width).toBeGreaterThan(450);
-    console.log(`INFO: Terminal in landscape: ${Math.round(box!.width)}x${Math.round(box!.height)}`);
+    console.log(
+      `INFO: Terminal in landscape: ${Math.round(box!.width)}x${Math.round(box!.height)}`,
+    );
   });
 });

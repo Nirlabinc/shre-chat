@@ -246,9 +246,7 @@ test.describe('Chat UI — Responsive (auth required)', () => {
         expect(box).toBeTruthy();
         expect(box!.width).toBeGreaterThan(vp.isMobile ? 200 : 400);
         expect(box!.x + box!.width).toBeLessThanOrEqual(vp.width + 2);
-        console.log(
-          `[${vp.name}] textarea: ${Math.round(box!.width)}x${Math.round(box!.height)}`,
-        );
+        console.log(`[${vp.name}] textarea: ${Math.round(box!.width)}x${Math.round(box!.height)}`);
         await page.screenshot({
           path: `e2e/results/artifacts/chat-${vp.name.replace(/[^a-zA-Z0-9]/g, '-')}.png`,
         });

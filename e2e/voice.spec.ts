@@ -22,7 +22,9 @@ test.describe('Voice Features', () => {
       await page.waitForSelector('#shre-chat-textarea', { timeout: 15_000 });
 
       // Voice input button (push-to-talk / hold for hands-free)
-      const voiceBtn = page.locator('button[title*="Voice input" i], button[aria-label*="Voice input" i]');
+      const voiceBtn = page.locator(
+        'button[title*="Voice input" i], button[aria-label*="Voice input" i]',
+      );
       await expect(voiceBtn.first()).toBeVisible({ timeout: 5000 });
     });
 
@@ -33,8 +35,8 @@ test.describe('Voice Features', () => {
       // Voice mode/chat button — actual labels: "Voice chat", "Open voice chat", "Realtime voice"
       const voiceModeBtn = page.locator(
         'button[title*="voice mode" i], button[aria-label*="voice mode" i], ' +
-        'button[title*="Voice chat" i], button[aria-label*="voice chat" i], ' +
-        'button[title*="Realtime voice" i], button[aria-label*="Realtime voice" i]'
+          'button[title*="Voice chat" i], button[aria-label*="voice chat" i], ' +
+          'button[title*="Realtime voice" i], button[aria-label*="Realtime voice" i]',
       );
       await expect(voiceModeBtn.first()).toBeVisible({ timeout: 5000 });
     });
@@ -44,8 +46,13 @@ test.describe('Voice Features', () => {
       await page.goto('/', { waitUntil: 'domcontentloaded' });
       await page.waitForSelector('#shre-chat-textarea', { timeout: 15_000 });
 
-      const voiceBtn = page.locator('button[title*="Voice input" i], button[aria-label*="Voice input" i]');
-      const visible = await voiceBtn.first().isVisible({ timeout: 3000 }).catch(() => false);
+      const voiceBtn = page.locator(
+        'button[title*="Voice input" i], button[aria-label*="Voice input" i]',
+      );
+      const visible = await voiceBtn
+        .first()
+        .isVisible({ timeout: 3000 })
+        .catch(() => false);
       expect(visible).toBe(true);
 
       // Should have minimum touch target size
@@ -70,10 +77,10 @@ test.describe('Voice Features', () => {
 
       const voiceModeBtn = page.locator(
         'button[title*="voice mode" i], button[aria-label*="voice mode" i], ' +
-        'button[title*="Voice chat" i], button[aria-label*="voice chat" i], ' +
-        'button[title*="Realtime voice" i], button[aria-label*="Realtime voice" i]'
+          'button[title*="Voice chat" i], button[aria-label*="voice chat" i], ' +
+          'button[title*="Realtime voice" i], button[aria-label*="Realtime voice" i]',
       );
-      if (await voiceModeBtn.count() === 0) {
+      if ((await voiceModeBtn.count()) === 0) {
         test.skip(true, 'Voice mode button not found');
         return;
       }
@@ -84,13 +91,18 @@ test.describe('Voice Features', () => {
       // Voice assistant modal or overlay should appear
       // Look for voice-related UI elements (mic icon, listening state, close button)
       const voiceUI = page.locator(
-        '[class*="voice" i], [data-testid*="voice" i], [role="dialog"][aria-label*="voice" i]'
+        '[class*="voice" i], [data-testid*="voice" i], [role="dialog"][aria-label*="voice" i]',
       );
-      const modalVisible = await voiceUI.first().isVisible({ timeout: 5000 }).catch(() => false);
+      const modalVisible = await voiceUI
+        .first()
+        .isVisible({ timeout: 5000 })
+        .catch(() => false);
 
       // If modal opened, there should be a way to close it
       if (modalVisible) {
-        const closeBtn = page.locator('button[title*="close" i], button[aria-label*="close" i], button[title*="end" i]');
+        const closeBtn = page.locator(
+          'button[title*="close" i], button[aria-label*="close" i], button[title*="end" i]',
+        );
         const hasClose = await closeBtn.count();
         expect(hasClose).toBeGreaterThan(0);
       }
@@ -171,7 +183,9 @@ test.describe('Voice Features', () => {
       await page.waitForSelector('#shre-chat-textarea', { timeout: 15_000 });
 
       // Check for read-aloud button on existing messages
-      const readAloudBtn = page.locator('button[title*="Read aloud" i], button[aria-label*="Read aloud" i]');
+      const readAloudBtn = page.locator(
+        'button[title*="Read aloud" i], button[aria-label*="Read aloud" i]',
+      );
       const count = await readAloudBtn.count();
       // Should have at least one read-aloud button if there are messages
       console.log(`INFO: Found ${count} read-aloud buttons`);
@@ -183,8 +197,13 @@ test.describe('Voice Features', () => {
       await page.waitForSelector('#shre-chat-textarea', { timeout: 15_000 });
 
       // Header voice/mic button
-      const headerVoice = page.locator('button[title*="Start voice" i], button[aria-label*="Start voice" i]');
-      const visible = await headerVoice.first().isVisible({ timeout: 3000 }).catch(() => false);
+      const headerVoice = page.locator(
+        'button[title*="Start voice" i], button[aria-label*="Start voice" i]',
+      );
+      const visible = await headerVoice
+        .first()
+        .isVisible({ timeout: 3000 })
+        .catch(() => false);
       console.log(`INFO: Header voice button visible: ${visible}`);
     });
   });
@@ -202,14 +221,20 @@ test.describe('Voice Features', () => {
       const voiceInput = page.locator('button[title*="Voice input" i]');
       const voiceMode = page.locator('button[title*="voice mode" i]');
 
-      const inputVisible = await voiceInput.first().isVisible({ timeout: 3000 }).catch(() => false);
-      const modeVisible = await voiceMode.first().isVisible({ timeout: 3000 }).catch(() => false);
+      const inputVisible = await voiceInput
+        .first()
+        .isVisible({ timeout: 3000 })
+        .catch(() => false);
+      const modeVisible = await voiceMode
+        .first()
+        .isVisible({ timeout: 3000 })
+        .catch(() => false);
 
       // At least one voice button should be accessible on mobile
       expect(inputVisible || modeVisible).toBe(true);
     });
 
-    test('voice controls don\'t overlap chat input on mobile', async ({ page }) => {
+    test("voice controls don't overlap chat input on mobile", async ({ page }) => {
       await page.goto('/', { waitUntil: 'domcontentloaded' });
       await page.waitForSelector('#shre-chat-textarea', { timeout: 15_000 });
 
@@ -217,12 +242,17 @@ test.describe('Voice Features', () => {
       const voiceBtn = page.locator('button[title*="Voice input" i]');
 
       const textareaBox = await textarea.boundingBox();
-      const voiceBox = await voiceBtn.first().boundingBox().catch(() => null);
+      const voiceBox = await voiceBtn
+        .first()
+        .boundingBox()
+        .catch(() => null);
 
       if (textareaBox && voiceBox) {
         // Voice button should not overlap the textarea vertically
-        const overlap = !(voiceBox.y + voiceBox.height <= textareaBox.y ||
-                         voiceBox.y >= textareaBox.y + textareaBox.height);
+        const overlap = !(
+          voiceBox.y + voiceBox.height <= textareaBox.y ||
+          voiceBox.y >= textareaBox.y + textareaBox.height
+        );
         // It's OK if they're in the same row (same Y), just check they don't obscure each other
         if (overlap) {
           // Horizontal check — voice button should be after textarea

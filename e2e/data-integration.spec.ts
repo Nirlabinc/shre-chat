@@ -14,18 +14,32 @@ test.describe('Agent 9: Data Integration — POS ↔ RapidRMS ↔ Agent flow', (
   test.beforeAll(async ({ request }) => {
     // Pre-check external service health so we can skip dependent tests
     try {
-      const r = await request.get('http://127.0.0.1:5400/health/live', { timeout: 5000, ignoreHTTPSErrors: true });
+      const r = await request.get('http://127.0.0.1:5400/health/live', {
+        timeout: 5000,
+        ignoreHTTPSErrors: true,
+      });
       cortexAlive = r.status() === 200;
-    } catch { cortexAlive = false; }
+    } catch {
+      cortexAlive = false;
+    }
     try {
-      const r = await request.get('http://127.0.0.1:5497/health', { timeout: 5000, ignoreHTTPSErrors: true });
+      const r = await request.get('http://127.0.0.1:5497/health', {
+        timeout: 5000,
+        ignoreHTTPSErrors: true,
+      });
       routerAlive = [200, 204].includes(r.status());
-    } catch { routerAlive = false; }
+    } catch {
+      routerAlive = false;
+    }
     try {
       const r = await request.get(`${BRIDGE}/health`, { timeout: 5000, ignoreHTTPSErrors: true });
       bridgeAlive = r.ok();
-    } catch { bridgeAlive = false; }
-    console.log(`Service pre-check: cortex=${cortexAlive}, router=${routerAlive}, bridge=${bridgeAlive}`);
+    } catch {
+      bridgeAlive = false;
+    }
+    console.log(
+      `Service pre-check: cortex=${cortexAlive}, router=${routerAlive}, bridge=${bridgeAlive}`,
+    );
   });
 
   test.beforeEach(async ({ page }) => {
@@ -133,7 +147,9 @@ test.describe('Agent 9: Data Integration — POS ↔ RapidRMS ↔ Agent flow', (
     // The agent should reference store data — not say "I don't have access"
     const noAccess = /don.?t have access|no data|cannot access|not connected/i;
     if (noAccess.test(text)) {
-      console.log('GAP: Agent cannot access rapidlab data — check data-source-resolver tenant-sources.json');
+      console.log(
+        'GAP: Agent cannot access rapidlab data — check data-source-resolver tenant-sources.json',
+      );
     }
   });
 
@@ -169,7 +185,7 @@ test.describe('Agent 9: Data Integration — POS ↔ RapidRMS ↔ Agent flow', (
     const res = await request.post('http://127.0.0.1:5400/v1/query', {
       ignoreHTTPSErrors: true,
       headers: {
-        'Authorization': `Bearer ${process.env.CORTEX_API_KEY || ''}`,
+        Authorization: `Bearer ${process.env.CORTEX_API_KEY || ''}`,
       },
       data: {
         cortexql: "SELECT count(*) as cnt FROM rapidrms.item WHERE company_id = 'client-181155'",
@@ -193,10 +209,11 @@ test.describe('Agent 9: Data Integration — POS ↔ RapidRMS ↔ Agent flow', (
     const res = await request.post('http://127.0.0.1:5400/v1/query', {
       ignoreHTTPSErrors: true,
       headers: {
-        'Authorization': `Bearer ${process.env.CORTEX_API_KEY || ''}`,
+        Authorization: `Bearer ${process.env.CORTEX_API_KEY || ''}`,
       },
       data: {
-        cortexql: "SELECT count(*) as cnt FROM rapidrms.customer WHERE company_id = 'client-181155'",
+        cortexql:
+          "SELECT count(*) as cnt FROM rapidrms.customer WHERE company_id = 'client-181155'",
       },
     });
 
@@ -217,10 +234,11 @@ test.describe('Agent 9: Data Integration — POS ↔ RapidRMS ↔ Agent flow', (
     const res = await request.post('http://127.0.0.1:5400/v1/query', {
       ignoreHTTPSErrors: true,
       headers: {
-        'Authorization': `Bearer ${process.env.CORTEX_API_KEY || ''}`,
+        Authorization: `Bearer ${process.env.CORTEX_API_KEY || ''}`,
       },
       data: {
-        cortexql: "SELECT count(*) as cnt FROM rapidrms.department WHERE company_id = 'client-181155'",
+        cortexql:
+          "SELECT count(*) as cnt FROM rapidrms.department WHERE company_id = 'client-181155'",
       },
     });
 

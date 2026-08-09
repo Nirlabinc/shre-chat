@@ -13,4 +13,3 @@
     "read-only": { "adminAudit": "deny", "adminCreateItem": "deny" }
   }
 }
-

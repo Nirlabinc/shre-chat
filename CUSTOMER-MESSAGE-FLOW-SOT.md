@@ -33,15 +33,16 @@ All services must implement this contract exactly.
 Consumers MUST accept all of these event shapes when extracting assistant text:
 
 1. Router normalized chunks:
-`{"type":"delta","text":"..."}`
+   `{"type":"delta","text":"..."}`
 
 2. Anthropic-style relay chunks:
-`{"type":"content_block_delta","delta":{"type":"text_delta","text":"..."}}`
+   `{"type":"content_block_delta","delta":{"type":"text_delta","text":"..."}}`
 
 3. Legacy/simple text delta:
-`{"type":"text_delta","text":"..."}`
+   `{"type":"text_delta","text":"..."}`
 
 4. Compatibility fallbacks:
+
 - `choices[0].delta.content`
 - `delta.text`
 - `content`

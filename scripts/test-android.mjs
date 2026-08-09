@@ -80,7 +80,7 @@ function checkPrereqs() {
 
   // Check device connection
   const devices = execSync('adb devices', { encoding: 'utf-8' });
-  const deviceLines = devices.split('\n').filter(l => l.includes('\tdevice'));
+  const deviceLines = devices.split('\n').filter((l) => l.includes('\tdevice'));
 
   if (deviceLines.length === 0) {
     console.error('  ERROR: No Android device connected.');
@@ -98,13 +98,21 @@ function checkPrereqs() {
 
   // Get device info
   try {
-    const model = execSync(`adb -s ${deviceId} shell getprop ro.product.model`, { encoding: 'utf-8' }).trim();
-    const version = execSync(`adb -s ${deviceId} shell getprop ro.build.version.release`, { encoding: 'utf-8' }).trim();
-    const resolution = execSync(`adb -s ${deviceId} shell wm size`, { encoding: 'utf-8' }).trim().replace('Physical size: ', '');
+    const model = execSync(`adb -s ${deviceId} shell getprop ro.product.model`, {
+      encoding: 'utf-8',
+    }).trim();
+    const version = execSync(`adb -s ${deviceId} shell getprop ro.build.version.release`, {
+      encoding: 'utf-8',
+    }).trim();
+    const resolution = execSync(`adb -s ${deviceId} shell wm size`, { encoding: 'utf-8' })
+      .trim()
+      .replace('Physical size: ', '');
     console.log(`  Model:  ${model}`);
     console.log(`  Android: ${version}`);
     console.log(`  Screen: ${resolution}`);
-  } catch { /* ignore */ }
+  } catch {
+    /* ignore */
+  }
 
   // Check shre-chat is running
   try {
@@ -138,18 +146,25 @@ function runTests(deviceId) {
   if (!existsSync(RESULTS_DIR)) mkdirSync(RESULTS_DIR, { recursive: true });
 
   // Get device screen dimensions for viewport
-  let width = 360, height = 800;
+  let width = 360,
+    height = 800;
   try {
     const size = execSync(`adb -s ${deviceId} shell wm size`, { encoding: 'utf-8' });
     const match = size.match(/(\d+)x(\d+)/);
     if (match) {
       // Physical pixels — convert to logical (assume ~3x density)
-      const density = parseInt(execSync(`adb -s ${deviceId} shell wm density`, { encoding: 'utf-8' }).match(/(\d+)/)?.[1] || '480');
+      const density = parseInt(
+        execSync(`adb -s ${deviceId} shell wm density`, { encoding: 'utf-8' }).match(
+          /(\d+)/,
+        )?.[1] || '480',
+      );
       const scale = density / 160;
       width = Math.round(parseInt(match[1]) / scale);
       height = Math.round(parseInt(match[2]) / scale);
     }
-  } catch { /* use defaults */ }
+  } catch {
+    /* use defaults */
+  }
 
   console.log(`  Viewport: ${width}x${height} (logical)`);
 
@@ -161,7 +176,8 @@ function runTests(deviceId) {
     console.log(`  Agent: ${flags.agent}`);
   } else {
     // Run mobile-relevant tests by default
-    cmd += ' --project=smoke --project=chat-core --project=navigation --project=accessibility --project=responsive';
+    cmd +=
+      ' --project=smoke --project=chat-core --project=navigation --project=accessibility --project=responsive';
     console.log('  Agents: smoke, chat-core, navigation, accessibility, responsive');
   }
 
@@ -192,8 +208,10 @@ function runTests(deviceId) {
     if (!flags.verbose) {
       const output = result.toString();
       // Extract summary line
-      const summary = output.split('\n').filter(l => l.includes('passed') || l.includes('failed'));
-      summary.forEach(l => console.log(`  ${l.trim()}`));
+      const summary = output
+        .split('\n')
+        .filter((l) => l.includes('passed') || l.includes('failed'));
+      summary.forEach((l) => console.log(`  ${l.trim()}`));
     }
 
     console.log('\n  All Android tests PASSED\n');
@@ -202,7 +220,9 @@ function runTests(deviceId) {
     if (!flags.verbose && err.stdout) {
       const lines = err.stdout.toString().split('\n');
       // Show failures and summary
-      lines.filter(l => l.includes('✘') || l.includes('failed') || l.includes('passed')).forEach(l => console.log(`  ${l.trim()}`));
+      lines
+        .filter((l) => l.includes('✘') || l.includes('failed') || l.includes('passed'))
+        .forEach((l) => console.log(`  ${l.trim()}`));
     }
     console.log('\n  Some Android tests FAILED — check e2e/results/android/ for artifacts\n');
     return false;
@@ -216,7 +236,9 @@ function captureScreenshot(deviceId) {
     const screenshotPath = join(RESULTS_DIR, `device-screenshot-${Date.now()}.png`);
     execSync(`adb -s ${deviceId} exec-out screencap -p > "${screenshotPath}"`, { stdio: 'pipe' });
     console.log(`  Device screenshot: ${screenshotPath}`);
-  } catch { /* ignore screenshot failure */ }
+  } catch {
+    /* ignore screenshot failure */
+  }
 }
 
 // ── Step 5: Cleanup ──
@@ -229,7 +251,9 @@ function cleanup(deviceId) {
   try {
     execSync(`adb -s ${deviceId} reverse --remove-all`, { stdio: 'pipe' });
     console.log('  Port forwarding cleaned up');
-  } catch { /* ignore */ }
+  } catch {
+    /* ignore */
+  }
 }
 
 // ── Main ──

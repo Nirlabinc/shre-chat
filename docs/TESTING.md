@@ -59,54 +59,54 @@ describe('MyComponent', () => {
 
 ## Test Commands
 
-| Command | Description | Duration |
-|---------|-------------|----------|
-| `npm test` | Vitest unit + component tests (jsdom per-file) | ~1 s |
-| `npm test -- <file>` | Single test file | <1 s |
-| `npm run test:e2e` | Raw Playwright run (all projects) | ~8 min |
-| `npm run qa` | Full QA + bug task creation in shre-tasks | ~8 min |
-| `npm run qa:agent -- <name>` | Single agent (e.g., `smoke`, `chat-core`) | 5-60s |
-| `npm run qa:rerun` | Re-run only failed tests from last run | varies |
-| `npm run qa:report` | Parse last results, create bug tasks (no test run) | instant |
-| `npm run qa:dry` | Run tests without creating bug tasks | ~8 min |
-| `npm run test:android` | Test on connected Android device | ~3 min |
+| Command                      | Description                                        | Duration |
+| ---------------------------- | -------------------------------------------------- | -------- |
+| `npm test`                   | Vitest unit + component tests (jsdom per-file)     | ~1 s     |
+| `npm test -- <file>`         | Single test file                                   | <1 s     |
+| `npm run test:e2e`           | Raw Playwright run (all projects)                  | ~8 min   |
+| `npm run qa`                 | Full QA + bug task creation in shre-tasks          | ~8 min   |
+| `npm run qa:agent -- <name>` | Single agent (e.g., `smoke`, `chat-core`)          | 5-60s    |
+| `npm run qa:rerun`           | Re-run only failed tests from last run             | varies   |
+| `npm run qa:report`          | Parse last results, create bug tasks (no test run) | instant  |
+| `npm run qa:dry`             | Run tests without creating bug tasks               | ~8 min   |
+| `npm run test:android`       | Test on connected Android device                   | ~3 min   |
 
 ## Test Agents
 
-| Agent | File | Tests | Domain |
-|-------|------|-------|--------|
-| Agent 1 (chat-core) | chat-core.spec.ts | 10 | Messaging, sessions, tabs, shortcuts |
-| Agent 2 (navigation) | navigation.spec.ts | 11 | View switching, sidebar routing |
-| Agent 3 (api-health) | api-health.spec.ts | 20 | Endpoint availability, security headers |
-| Agent 4 (ecosystem) | ecosystem.spec.ts | 11 | App drawer, integrations |
-| Agent 5 (sidebar) | sidebar.spec.ts | 9 | Sessions, search, bookmarks |
-| Agent 6 (accessibility) | accessibility.spec.ts | 15 | axe-core WCAG 2.1 A/AA scans (chat + sidebar), A11y labels, focus, touch targets |
-| Agent 7 (preview) | preview.spec.ts | 13 | File rendering (HTML, CSV, JSON, PDF) |
-| Agent 8 (responsive) | responsive.spec.ts | 6 | Viewport layouts, touch targets |
-| Agent 9 (data-integration) | data-integration.spec.ts | 10 | POS/RapidRMS integration |
-| Agent 10 (write-operations) | write-operations.spec.ts | 3 | Item create, price update, stock |
-| Agent 11 (voice) | voice.spec.ts | 5 | Voice UI, TTS/STT endpoints |
-| Agent 12 (edi-import) | edi-import.spec.ts | 10 | EDI extraction and mapping |
-| Smoke | smoke.spec.ts | 6 | Quick sanity checks |
-| Terminal | terminal.spec.ts | 8 | Terminal UI, mobile layout |
-| Router Connect | router-connect.spec.ts | 4 | Router connectivity |
-| Responsive Preview | responsive-preview.spec.ts | 18 | File preview across viewports |
+| Agent                       | File                       | Tests | Domain                                                                           |
+| --------------------------- | -------------------------- | ----- | -------------------------------------------------------------------------------- |
+| Agent 1 (chat-core)         | chat-core.spec.ts          | 10    | Messaging, sessions, tabs, shortcuts                                             |
+| Agent 2 (navigation)        | navigation.spec.ts         | 11    | View switching, sidebar routing                                                  |
+| Agent 3 (api-health)        | api-health.spec.ts         | 20    | Endpoint availability, security headers                                          |
+| Agent 4 (ecosystem)         | ecosystem.spec.ts          | 11    | App drawer, integrations                                                         |
+| Agent 5 (sidebar)           | sidebar.spec.ts            | 9     | Sessions, search, bookmarks                                                      |
+| Agent 6 (accessibility)     | accessibility.spec.ts      | 15    | axe-core WCAG 2.1 A/AA scans (chat + sidebar), A11y labels, focus, touch targets |
+| Agent 7 (preview)           | preview.spec.ts            | 13    | File rendering (HTML, CSV, JSON, PDF)                                            |
+| Agent 8 (responsive)        | responsive.spec.ts         | 6     | Viewport layouts, touch targets                                                  |
+| Agent 9 (data-integration)  | data-integration.spec.ts   | 10    | POS/RapidRMS integration                                                         |
+| Agent 10 (write-operations) | write-operations.spec.ts   | 3     | Item create, price update, stock                                                 |
+| Agent 11 (voice)            | voice.spec.ts              | 5     | Voice UI, TTS/STT endpoints                                                      |
+| Agent 12 (edi-import)       | edi-import.spec.ts         | 10    | EDI extraction and mapping                                                       |
+| Smoke                       | smoke.spec.ts              | 6     | Quick sanity checks                                                              |
+| Terminal                    | terminal.spec.ts           | 8     | Terminal UI, mobile layout                                                       |
+| Router Connect              | router-connect.spec.ts     | 4     | Router connectivity                                                              |
+| Responsive Preview          | responsive-preview.spec.ts | 18    | File preview across viewports                                                    |
 
 **Total: ~150+ tests across 16 agents**
 
 ## Viewports Tested
 
-| Device | Width | Height | Type |
-|--------|-------|--------|------|
-| iPhone SE | 375 | 667 | Mobile |
-| iPhone 14 | 390 | 844 | Mobile |
-| Android | 360 | 800 | Mobile |
-| Mobile Landscape | 667 | 375 | Mobile |
-| iPad Portrait | 768 | 1024 | Tablet |
-| iPad Landscape | 1024 | 768 | Tablet |
-| Laptop | 1366 | 768 | Desktop |
-| Full HD | 1920 | 1080 | Desktop |
-| Ultrawide | 2560 | 1080 | Desktop |
+| Device           | Width | Height | Type    |
+| ---------------- | ----- | ------ | ------- |
+| iPhone SE        | 375   | 667    | Mobile  |
+| iPhone 14        | 390   | 844    | Mobile  |
+| Android          | 360   | 800    | Mobile  |
+| Mobile Landscape | 667   | 375    | Mobile  |
+| iPad Portrait    | 768   | 1024   | Tablet  |
+| iPad Landscape   | 1024  | 768    | Tablet  |
+| Laptop           | 1366  | 768    | Desktop |
+| Full HD          | 1920  | 1080   | Desktop |
+| Ultrawide        | 2560  | 1080   | Desktop |
 
 ## Android Device Testing
 
@@ -130,6 +130,7 @@ describe('MyComponent', () => {
    - Accept the "Allow USB debugging?" prompt on the device
 
 3. **Install ADB (if not installed):**
+
    ```bash
    brew install android-platform-tools
    ```
@@ -200,13 +201,13 @@ The QA orchestrator (`scripts/qa-orchestrator.mjs`) wraps Playwright with:
 
 ### Output Files
 
-| File | Purpose |
-|------|---------|
+| File                            | Purpose                     |
+| ------------------------------- | --------------------------- |
 | `e2e/results/test-results.json` | Raw Playwright JSON results |
-| `e2e/results/qa-report.md` | Human-readable summary |
-| `e2e/results/failed-tests.json` | Cache for `--rerun-failed` |
-| `e2e/results/artifacts/` | Screenshots, videos, traces |
-| `e2e/results/html-report/` | Interactive HTML report |
+| `e2e/results/qa-report.md`      | Human-readable summary      |
+| `e2e/results/failed-tests.json` | Cache for `--rerun-failed`  |
+| `e2e/results/artifacts/`        | Screenshots, videos, traces |
+| `e2e/results/html-report/`      | Interactive HTML report     |
 
 ### Viewing HTML Report
 
@@ -243,17 +244,17 @@ npx playwright show-report e2e/results/html-report
 
 ### Key Selectors
 
-| Element | Selector |
-|---------|----------|
-| Chat textarea | `#shre-chat-textarea` |
-| Send button | `button[aria-label="Send"]` |
-| Theme toggle | `button[aria-label="Switch to light mode"]` (or dark) |
-| More options menu | `button[aria-label="More options"]` |
+| Element            | Selector                                              |
+| ------------------ | ----------------------------------------------------- |
+| Chat textarea      | `#shre-chat-textarea`                                 |
+| Send button        | `button[aria-label="Send"]`                           |
+| Theme toggle       | `button[aria-label="Switch to light mode"]` (or dark) |
+| More options menu  | `button[aria-label="More options"]`                   |
 | System prompt item | `button:has-text("System Prompt")` (inside more menu) |
-| Session list items | `[class*="cursor-pointer"]` with agent name |
-| Status bar | `[class*="status-bar"]` |
-| Message bubbles | `.group/msg` |
-| Assistant messages | `.justify-start .group/msg` |
+| Session list items | `[class*="cursor-pointer"]` with agent name           |
+| Status bar         | `[class*="status-bar"]`                               |
+| Message bubbles    | `.group/msg`                                          |
+| Assistant messages | `.justify-start .group/msg`                           |
 
 ### Important Notes
 

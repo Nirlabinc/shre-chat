@@ -14,7 +14,7 @@
  * @returns {StoreReferences}
  */
 export function detectStoreReferences(text) {
-  const lower = (text || "").toLowerCase();
+  const lower = (text || '').toLowerCase();
 
   // ── Detect store names ──
   /** @type {string[]} */
@@ -22,7 +22,7 @@ export function detectStoreReferences(text) {
 
   // "all stores" / "every store" / "each store" / "every location"
   if (/\b(?:all|every|each)\s+(?:stores?|locations?|branches?)\b/i.test(lower)) {
-    stores.push("all stores");
+    stores.push('all stores');
   }
 
   // Quoted store names: "Party Liquor", 'Main Street'
@@ -41,58 +41,95 @@ export function detectStoreReferences(text) {
   }
 
   // "store on [Street Name]" / "the [Name] store"
-  const streetRe = /\b(?:store\s+on|the)\s+([A-Z][a-z]+(?:\s+(?:Street|Ave|Blvd|Road|Rd|Dr|Lane|Ln|Way|Pkwy|Court|Ct|Plaza|Sq))?)\s*(?:store|location)?\b/g;
+  const streetRe =
+    /\b(?:store\s+on|the)\s+([A-Z][a-z]+(?:\s+(?:Street|Ave|Blvd|Road|Rd|Dr|Lane|Ln|Way|Pkwy|Court|Ct|Plaza|Sq))?)\s*(?:store|location)?\b/g;
   let sm;
   while ((sm = streetRe.exec(text)) !== null) {
     const name = sm[1].trim();
-    if (name.length > 2 && !stores.includes(name) && !/^(The|Store|My|Our|This|That)$/i.test(name)) {
+    if (
+      name.length > 2 &&
+      !stores.includes(name) &&
+      !/^(The|Store|My|Our|This|That)$/i.test(name)
+    ) {
       stores.push(name);
     }
   }
 
   // ── Comparison detection ──
-  const comparison = stores.length > 1
-    || /\b(?:compar|versus|vs\.?|against|between|difference)\b/i.test(lower)
-    || stores.includes("all stores");
+  const comparison =
+    stores.length > 1 ||
+    /\b(?:compar|versus|vs\.?|against|between|difference)\b/i.test(lower) ||
+    stores.includes('all stores');
 
   // ── Metric detection ──
-  let metric = "";
+  let metric = '';
   const metricPatterns = [
-    { re: /\b(?:sales|sold)\b/i, metric: "sales" },
-    { re: /\brevenue\b/i, metric: "revenue" },
-    { re: /\borders?\b/i, metric: "orders" },
-    { re: /\binventory\b/i, metric: "inventory" },
-    { re: /\bcustomers?\b/i, metric: "customers" },
-    { re: /\bprofit(?:s|ability)?\b/i, metric: "profit" },
+    { re: /\b(?:sales|sold)\b/i, metric: 'sales' },
+    { re: /\brevenue\b/i, metric: 'revenue' },
+    { re: /\borders?\b/i, metric: 'orders' },
+    { re: /\binventory\b/i, metric: 'inventory' },
+    { re: /\bcustomers?\b/i, metric: 'customers' },
+    { re: /\bprofit(?:s|ability)?\b/i, metric: 'profit' },
   ];
   for (const mp of metricPatterns) {
-    if (mp.re.test(lower)) { metric = mp.metric; break; }
+    if (mp.re.test(lower)) {
+      metric = mp.metric;
+      break;
+    }
   }
 
   // ── Period detection ──
-  let period = "";
+  let period = '';
   const periodPatterns = [
-    { re: /\btoday\b/i, period: "today" },
-    { re: /\byesterday\b/i, period: "yesterday" },
-    { re: /\bthis\s+week\b/i, period: "this week" },
-    { re: /\blast\s+week\b/i, period: "last week" },
-    { re: /\bthis\s+month\b/i, period: "this month" },
-    { re: /\blast\s+month\b/i, period: "last month" },
+    { re: /\btoday\b/i, period: 'today' },
+    { re: /\byesterday\b/i, period: 'yesterday' },
+    { re: /\bthis\s+week\b/i, period: 'this week' },
+    { re: /\blast\s+week\b/i, period: 'last week' },
+    { re: /\bthis\s+month\b/i, period: 'this month' },
+    { re: /\blast\s+month\b/i, period: 'last month' },
   ];
   for (const pp of periodPatterns) {
-    if (pp.re.test(lower)) { period = pp.period; break; }
+    if (pp.re.test(lower)) {
+      period = pp.period;
+      break;
+    }
   }
 
   return { stores, comparison, metric, period };
 }
 
 const STOP_WORDS = new Set([
-  "the", "a", "an", "is", "are", "my", "me", "for", "to", "of",
-  "and", "or", "in", "at", "on", "it", "was", "what", "how", "can",
-  "do", "you", "i", "this", "that", "with", "from",
+  'the',
+  'a',
+  'an',
+  'is',
+  'are',
+  'my',
+  'me',
+  'for',
+  'to',
+  'of',
+  'and',
+  'or',
+  'in',
+  'at',
+  'on',
+  'it',
+  'was',
+  'what',
+  'how',
+  'can',
+  'do',
+  'you',
+  'i',
+  'this',
+  'that',
+  'with',
+  'from',
 ]);
 
-const ABBREVIATIONS = /(?:e\.g|i\.e|Dr|Mr|Mrs|Ms|vs|etc|Jr|Sr|St|Ltd|Inc|Corp|approx|dept|est|govt|avg|min|max|no|vol)\./gi;
+const ABBREVIATIONS =
+  /(?:e\.g|i\.e|Dr|Mr|Mrs|Ms|vs|etc|Jr|Sr|St|Ltd|Inc|Corp|approx|dept|est|govt|avg|min|max|no|vol)\./gi;
 
 /**
  * Split chat messages into sentence-level chunks.
@@ -108,33 +145,33 @@ export function chunkIntoSentences(messages) {
 
   for (let msgIndex = 0; msgIndex < messages.length; msgIndex++) {
     const msg = messages[msgIndex];
-    const content = typeof msg.content === "string" ? msg.content : String(msg.content || "");
+    const content = typeof msg.content === 'string' ? msg.content : String(msg.content || '');
     if (!content.trim()) continue;
 
-    const role = msg.role || "user";
-    const lines = content.split("\n");
+    const role = msg.role || 'user';
+    const lines = content.split('\n');
 
     // Group table rows together, process normal text separately
-    let textBuffer = "";
+    let textBuffer = '';
 
     for (const line of lines) {
       const trimmed = line.trim();
 
       // Table row: starts with | or contains tab-separated data columns
-      if (trimmed.startsWith("|") || (trimmed.includes("\t") && trimmed.split("\t").length >= 2)) {
+      if (trimmed.startsWith('|') || (trimmed.includes('\t') && trimmed.split('\t').length >= 2)) {
         // Flush any pending text buffer first
         if (textBuffer.trim()) {
           for (const s of splitTextIntoSentences(textBuffer)) {
             chunks.push({ text: s.trim(), role, msgIndex, charCount: s.trim().length });
           }
-          textBuffer = "";
+          textBuffer = '';
         }
         // Add table row as single chunk
         if (trimmed) {
           chunks.push({ text: trimmed, role, msgIndex, charCount: trimmed.length });
         }
       } else {
-        textBuffer += (textBuffer ? "\n" : "") + line;
+        textBuffer += (textBuffer ? '\n' : '') + line;
       }
     }
 
@@ -187,8 +224,8 @@ function splitTextIntoSentences(text) {
   return sentences
     .map((s) => {
       let restored = s;
-      restored = restored.replace(/\x00ABBR(\d+)\x00/g, (_, idx) => abbrStore[parseInt(idx)] || "");
-      restored = restored.replace(/\x00NUM(\d+)\x00/g, (_, idx) => numStore[parseInt(idx)] || "");
+      restored = restored.replace(/\x00ABBR(\d+)\x00/g, (_, idx) => abbrStore[parseInt(idx)] || '');
+      restored = restored.replace(/\x00NUM(\d+)\x00/g, (_, idx) => numStore[parseInt(idx)] || '');
       return restored;
     })
     .filter((s) => s.trim().length > 0);
@@ -201,8 +238,8 @@ function splitTextIntoSentences(text) {
  */
 function hasSentenceBoundary(text) {
   // Protect numbers/abbreviations first
-  let clean = text.replace(/\$?[\d,]+\.[\d]+%?/g, "X");
-  clean = clean.replace(ABBREVIATIONS, "X");
+  let clean = text.replace(/\$?[\d,]+\.[\d]+%?/g, 'X');
+  clean = clean.replace(ABBREVIATIONS, 'X');
   return /[.!?]\s+[A-Z]/.test(clean) || /\n/.test(text);
 }
 
@@ -215,47 +252,47 @@ function hasSentenceBoundary(text) {
 export function scoreRelevance(chunks, query) {
   if (!chunks || !chunks.length) return [];
 
-  const queryLower = (query || "").toLowerCase();
-  const keywords = queryLower
-    .split(/\s+/)
-    .filter((w) => w.length > 0 && !STOP_WORDS.has(w));
+  const queryLower = (query || '').toLowerCase();
+  const keywords = queryLower.split(/\s+/).filter((w) => w.length > 0 && !STOP_WORDS.has(w));
 
   const totalMessages = Math.max(1, ...chunks.map((c) => c.msgIndex + 1));
   const hasNumbers = /[$\d][\d,]*\.?\d*%?/;
 
-  return chunks.map((chunk) => {
-    let score = 0;
-    const chunkLower = chunk.text.toLowerCase();
+  return chunks
+    .map((chunk) => {
+      let score = 0;
+      const chunkLower = chunk.text.toLowerCase();
 
-    // Keyword matching
-    for (const kw of keywords) {
-      // Exact match
-      if (chunkLower.includes(kw)) {
-        score += 3;
-      } else {
-        // Partial/stem match — check if keyword stem (3+ chars) appears in chunk
-        const stem = kw.length >= 4 ? kw.slice(0, -1) : kw;
-        if (stem.length >= 3 && chunkLower.includes(stem)) {
-          score += 1;
+      // Keyword matching
+      for (const kw of keywords) {
+        // Exact match
+        if (chunkLower.includes(kw)) {
+          score += 3;
+        } else {
+          // Partial/stem match — check if keyword stem (3+ chars) appears in chunk
+          const stem = kw.length >= 4 ? kw.slice(0, -1) : kw;
+          if (stem.length >= 3 && chunkLower.includes(stem)) {
+            score += 1;
+          }
         }
       }
-    }
 
-    // Assistant bonus
-    if (chunk.role === "assistant") {
-      score += 2;
-    }
+      // Assistant bonus
+      if (chunk.role === 'assistant') {
+        score += 2;
+      }
 
-    // Recency bonus
-    score += (chunk.msgIndex + 1) / totalMessages;
+      // Recency bonus
+      score += (chunk.msgIndex + 1) / totalMessages;
 
-    // Numeric/currency bonus
-    if (hasNumbers.test(chunk.text)) {
-      score += 2;
-    }
+      // Numeric/currency bonus
+      if (hasNumbers.test(chunk.text)) {
+        score += 2;
+      }
 
-    return { ...chunk, score };
-  }).sort((a, b) => b.score - a.score);
+      return { ...chunk, score };
+    })
+    .sort((a, b) => b.score - a.score);
 }
 
 /**
@@ -266,13 +303,13 @@ export function scoreRelevance(chunks, query) {
  */
 export function assembleContext(scoredChunks, maxChars = 3000) {
   if (!scoredChunks || !scoredChunks.length) {
-    return { relevant: false, context: "" };
+    return { relevant: false, context: '' };
   }
 
   // Check if any chunk scores above threshold
   const hasRelevant = scoredChunks.some((c) => c.score > 2);
   if (!hasRelevant) {
-    return { relevant: false, context: "" };
+    return { relevant: false, context: '' };
   }
 
   // Take top chunks within char budget
@@ -291,7 +328,7 @@ export function assembleContext(scoredChunks, maxChars = 3000) {
   }
 
   if (selected.length === 0) {
-    return { relevant: false, context: "" };
+    return { relevant: false, context: '' };
   }
 
   // Re-sort by original message order
@@ -303,7 +340,7 @@ export function assembleContext(scoredChunks, maxChars = 3000) {
 
   for (const chunk of selected) {
     if (lastMsgIndex >= 0 && chunk.msgIndex > lastMsgIndex + 1) {
-      parts.push("[...]");
+      parts.push('[...]');
     }
     parts.push(`${chunk.role}: ${chunk.text}`);
     lastMsgIndex = chunk.msgIndex;
@@ -311,7 +348,7 @@ export function assembleContext(scoredChunks, maxChars = 3000) {
 
   return {
     relevant: true,
-    context: parts.join("\n"),
+    context: parts.join('\n'),
     chunkCount: selected.length,
     totalChars,
   };

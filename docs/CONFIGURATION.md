@@ -5,29 +5,29 @@
 ### Required
 
 | Variable | Default | Description |
-|----------|---------|-------------|
-| `PORT` | `5510` | Server port |
+| -------- | ------- | ----------- |
+| `PORT`   | `5510`  | Server port |
 
 ### Optional
 
-| Variable | Default | Description |
-|----------|---------|-------------|
-| `NODE_ENV` | `development` | Environment mode (`production` enables TLS, stricter CSP) |
-| `ROUTER_ADMIN_TOKEN` | — | Admin token for shre-router API calls |
-| `SHRE_ADMIN_USER` | — | Admin username override (fallback auth) |
-| `SHRE_ADMIN_PASSWORD` | — | Admin password override (fallback auth) |
-| `SHRE_TASKS_TOKEN` | — | Auth token for shre-tasks API |
-| `SHRE_FEED_TOKEN` | — | Auth token for activity feed |
-| `SHRE_CHAT_URL` | `http://localhost:5510` | Public URL (for share links, Cloudflare Tunnel) |
-| `SHRE_DIR` | `~/.shre` | Data directory for sessions, config |
-| `CORTEXDB_URL` | `http://127.0.0.1:5400` | CortexDB connection URL |
-| `CORTEX_PG_PASSWORD` | — | PostgreSQL password for CortexDB |
-| `CENTRIX_URL` | — | Centrix ERP URL (for centrix-agent proxy) |
-| `OPENAI_API_KEY` | — | Direct OpenAI key (used only for fallback, not routing) |
-| `ANTHROPIC_API_KEY` | — | Direct Anthropic key (used only for fallback, not routing) |
-| `NODE_EXTRA_CA_CERTS` | — | Path to additional CA certificates |
-| `PLAYWRIGHT_BASE_URL` | `http://localhost:5510` | Base URL for E2E tests |
-| `DEV_BYPASS_AUTH` | — | Set to `true` to skip auth in dev mode |
+| Variable              | Default                 | Description                                                |
+| --------------------- | ----------------------- | ---------------------------------------------------------- |
+| `NODE_ENV`            | `development`           | Environment mode (`production` enables TLS, stricter CSP)  |
+| `ROUTER_ADMIN_TOKEN`  | —                       | Admin token for shre-router API calls                      |
+| `SHRE_ADMIN_USER`     | —                       | Admin username override (fallback auth)                    |
+| `SHRE_ADMIN_PASSWORD` | —                       | Admin password override (fallback auth)                    |
+| `SHRE_TASKS_TOKEN`    | —                       | Auth token for shre-tasks API                              |
+| `SHRE_FEED_TOKEN`     | —                       | Auth token for activity feed                               |
+| `SHRE_CHAT_URL`       | `http://localhost:5510` | Public URL (for share links, Cloudflare Tunnel)            |
+| `SHRE_DIR`            | `~/.shre`               | Data directory for sessions, config                        |
+| `CORTEXDB_URL`        | `http://127.0.0.1:5400` | CortexDB connection URL                                    |
+| `CORTEX_PG_PASSWORD`  | —                       | PostgreSQL password for CortexDB                           |
+| `CENTRIX_URL`         | —                       | Centrix ERP URL (for centrix-agent proxy)                  |
+| `OPENAI_API_KEY`      | —                       | Direct OpenAI key (used only for fallback, not routing)    |
+| `ANTHROPIC_API_KEY`   | —                       | Direct Anthropic key (used only for fallback, not routing) |
+| `NODE_EXTRA_CA_CERTS` | —                       | Path to additional CA certificates                         |
+| `PLAYWRIGHT_BASE_URL` | `http://localhost:5510` | Base URL for E2E tests                                     |
+| `DEV_BYPASS_AUTH`     | —                       | Set to `true` to skip auth in dev mode                     |
 
 ## Ports
 
@@ -35,20 +35,20 @@ shre-chat listens on port **5510** (configurable via `PORT` env var).
 
 Dependent services and their ports (from `ports.json`):
 
-| Service | Port | Protocol | Purpose |
-|---------|------|----------|---------|
-| shre-chat | 5510 | HTTP | This service |
-| shre-router | 5497 | HTTP | AI routing gateway |
-| shre-auth | 5455 | HTTP | Authentication |
-| shre-auth-gate | 5431 | HTTP | Auth middleware |
-| shre-tasks | 5460 | HTTP | Task management |
-| shre-fleet | 5498 | HTTP | Agent orchestration |
-| shre-meter | 5495 | HTTP | Cost tracking |
-| shre-contacts | 5468 | HTTP | Contact search |
-| shre-context | 5462 | HTTP | Context injection |
-| CortexDB | 5400 | HTTP | Database (Docker) |
-| cortex-bridge | 5450 | HTTP | DB bridge |
-| Ollama | 11434 | HTTP | Local LLM inference |
+| Service        | Port  | Protocol | Purpose             |
+| -------------- | ----- | -------- | ------------------- |
+| shre-chat      | 5510  | HTTP     | This service        |
+| shre-router    | 5497  | HTTP     | AI routing gateway  |
+| shre-auth      | 5455  | HTTP     | Authentication      |
+| shre-auth-gate | 5431  | HTTP     | Auth middleware     |
+| shre-tasks     | 5460  | HTTP     | Task management     |
+| shre-fleet     | 5498  | HTTP     | Agent orchestration |
+| shre-meter     | 5495  | HTTP     | Cost tracking       |
+| shre-contacts  | 5468  | HTTP     | Contact search      |
+| shre-context   | 5462  | HTTP     | Context injection   |
+| CortexDB       | 5400  | HTTP     | Database (Docker)   |
+| cortex-bridge  | 5450  | HTTP     | DB bridge           |
+| Ollama         | 11434 | HTTP     | Local LLM inference |
 
 ## Auth Setup
 
@@ -69,11 +69,11 @@ Users with 2FA enabled in `~/.shre/users.json` receive a TOTP code via email. De
 
 ### Rate Limiting
 
-| Context | Limit | Window |
-|---------|-------|--------|
+| Context           | Limit       | Window     |
+| ----------------- | ----------- | ---------- |
 | Login (localhost) | 30 attempts | 15 minutes |
-| Login (external) | 5 attempts | 15 minutes |
-| Identity verify | 3 attempts | 15 minutes |
+| Login (external)  | 5 attempts  | 15 minutes |
+| Identity verify   | 3 attempts  | 15 minutes |
 
 Rate limits are in-memory and reset on server restart.
 
@@ -85,14 +85,14 @@ For production behind Cloudflare Tunnel, TLS termination happens at the tunnel �
 
 ## Data Directories
 
-| Path | Purpose |
-|------|---------|
-| `~/.shre/sessions.db` | SQLite session database |
-| `~/.shre/users.json` | Local user store (2FA config) |
-| `~/.shre/auth/signing-key.hex` | JWT signing key |
-| `~/.shre/tls/` | TLS certificate and key |
-| `~/.shre/training/` | Training data WAL |
-| `~/Library/Logs/shre-services/` | Service logs (macOS) |
+| Path                            | Purpose                       |
+| ------------------------------- | ----------------------------- |
+| `~/.shre/sessions.db`           | SQLite session database       |
+| `~/.shre/users.json`            | Local user store (2FA config) |
+| `~/.shre/auth/signing-key.hex`  | JWT signing key               |
+| `~/.shre/tls/`                  | TLS certificate and key       |
+| `~/.shre/training/`             | Training data WAL             |
+| `~/Library/Logs/shre-services/` | Service logs (macOS)          |
 
 ## Cloudflare Tunnel
 

@@ -18,6 +18,7 @@ curl -X POST http://localhost:5510/api/auth/login \
 ```
 
 **Response (200):**
+
 ```json
 {
   "token": "eyJ...",
@@ -50,6 +51,7 @@ curl -X POST http://localhost:5510/api/router/v1/chat \
 ```
 
 **SSE Events:**
+
 ```
 data: {"type":"delta","content":"Hello"}
 data: {"type":"delta","content":" there!"}
@@ -123,6 +125,7 @@ Streaming TTS. Returns SSE audio chunks.
 List available agents.
 
 **Response:**
+
 ```json
 [
   { "id": "shre", "name": "Shre", "description": "CEO agent", "status": "online" },
@@ -234,6 +237,7 @@ Notification stream. Receives JSON messages:
 ### GET /health
 
 **Response:**
+
 ```json
 {
   "ok": true,

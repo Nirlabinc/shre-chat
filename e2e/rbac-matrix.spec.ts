@@ -6,8 +6,13 @@ const STAGE = process.env.SHRE_STAGE || 'dev';
 const BASE = process.env.PLAYWRIGHT_BASE_URL || 'http://127.0.0.1:5000';
 const REQUIRE_ALL = String(process.env.E2E_RBAC_REQUIRE_ALL || '').toLowerCase() === 'true';
 
-const matrix = JSON.parse(readFileSync(join(process.cwd(), 'e2e/meta/rbac-matrix.json'), 'utf8')) as {
-  roleExpectations: Record<string, { adminAudit: 'allow' | 'deny'; adminCreateItem: 'allow' | 'deny' }>;
+const matrix = JSON.parse(
+  readFileSync(join(process.cwd(), 'e2e/meta/rbac-matrix.json'), 'utf8'),
+) as {
+  roleExpectations: Record<
+    string,
+    { adminAudit: 'allow' | 'deny'; adminCreateItem: 'allow' | 'deny' }
+  >;
 };
 
 const roles = [
@@ -69,7 +74,9 @@ test.describe('Agent 16: RBAC Matrix — stage role permissions', () => {
         expect([401, 403, 404]).toContain(createRes.status());
       }
 
-      console.log(`RBAC stage=${STAGE} role=${role.id} audit=${auditRes.status()} create=${createRes.status()}`);
+      console.log(
+        `RBAC stage=${STAGE} role=${role.id} audit=${auditRes.status()} create=${createRes.status()}`,
+      );
     });
   }
 });

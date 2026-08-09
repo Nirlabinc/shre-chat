@@ -28,8 +28,16 @@ test.describe('Agent 14: Stage Governance — bypass, workspace, admin boundarie
   test('devBypass policy matches stage config', async ({ page }) => {
     await page.goto('/?devBypass=1', { waitUntil: 'domcontentloaded' });
     await page.waitForTimeout(2200);
-    const sawLogin = await page.locator('text=Sign in to continue').first().isVisible().catch(() => false);
-    const sawChat = await page.locator('text=New chat').first().isVisible().catch(() => false);
+    const sawLogin = await page
+      .locator('text=Sign in to continue')
+      .first()
+      .isVisible()
+      .catch(() => false);
+    const sawChat = await page
+      .locator('text=New chat')
+      .first()
+      .isVisible()
+      .catch(() => false);
     const hasShell = sawLogin || sawChat;
     expect(hasShell).toBe(true);
     if (stageCfg && !stageCfg.allowBypass && sawChat && !sawLogin) {
@@ -55,11 +63,23 @@ test.describe('Agent 14: Stage Governance — bypass, workspace, admin boundarie
       workspaces: localStorage.getItem('shre-auth-workspaces'),
     }));
 
-    const hasLogin = await page.locator('text=Sign in to continue').first().isVisible().catch(() => false);
+    const hasLogin = await page
+      .locator('text=Sign in to continue')
+      .first()
+      .isVisible()
+      .catch(() => false);
     if (!hasLogin) {
       const hasUserShell =
-        (await page.locator('text=Sign out').first().isVisible().catch(() => false)) ||
-        (await page.locator('text=New chat').first().isVisible().catch(() => false));
+        (await page
+          .locator('text=Sign out')
+          .first()
+          .isVisible()
+          .catch(() => false)) ||
+        (await page
+          .locator('text=New chat')
+          .first()
+          .isVisible()
+          .catch(() => false));
       expect(Boolean(ls.workspace || ls.workspaces) || hasUserShell).toBe(true);
     }
   });

@@ -26,7 +26,7 @@ test.describe('Agent 10: Write Operations — POS item create, price update, sto
       data: {
         itemName,
         salePrice: 7.99,
-        costPrice: 3.50,
+        costPrice: 3.5,
         quantity: 10,
         store: 'rapidlab',
       },
@@ -49,7 +49,7 @@ test.describe('Agent 10: Write Operations — POS item create, price update, sto
       },
       data: {
         itemName,
-        salePrice: 5.00,
+        salePrice: 5.0,
         store: 'rapidlab',
       },
     });
@@ -86,7 +86,7 @@ test.describe('Agent 10: Write Operations — POS item create, price update, sto
       },
       data: {
         itemName,
-        salePrice: 3.00,
+        salePrice: 3.0,
         quantity: 0,
         store: 'rapidlab',
       },
@@ -123,7 +123,7 @@ test.describe('Agent 10: Write Operations — POS item create, price update, sto
       },
       data: {
         itemName: `QA-RW-Check-${Date.now()}`,
-        salePrice: 1.00,
+        salePrice: 1.0,
         store: 'rapidlab',
       },
     });
@@ -142,7 +142,11 @@ test.describe('Agent 10: Write Operations — POS item create, price update, sto
       ignoreHTTPSErrors: true,
       data: {
         messages: [
-          { role: 'user', content: 'Create a new item called "QA Browser Widget" with price $6.99 in the rapidlab store.' },
+          {
+            role: 'user',
+            content:
+              'Create a new item called "QA Browser Widget" with price $6.99 in the rapidlab store.',
+          },
         ],
         agentId: 'shre',
         stream: false,
@@ -167,7 +171,9 @@ test.describe('Agent 10: Write Operations — POS item create, price update, sto
 
     const textarea = page.locator('#shre-chat-textarea');
     await textarea.click();
-    await textarea.fill('Create a new item called "QA Shre Chat Item" with price $11.50 and quantity 15 in the rapidlab store.');
+    await textarea.fill(
+      'Create a new item called "QA Shre Chat Item" with price $11.50 and quantity 15 in the rapidlab store.',
+    );
 
     const sendBtn = page.locator('button[aria-label*="Send"], button[type="submit"]').first();
     await sendBtn.click();
@@ -204,7 +210,10 @@ test.describe('Agent 10: Write Operations — POS item create, price update, sto
     test.setTimeout(180_000);
 
     // Pre-check: live-server must be reachable for write tools
-    const liveOk = await request.get(`${LIVE_SERVER}/health`).then(r => r.ok).catch(() => false);
+    const liveOk = await request
+      .get(`${LIVE_SERVER}/health`)
+      .then((r) => r.ok)
+      .catch(() => false);
     test.skip(!liveOk, 'Live server (8899) not reachable — skipping chat write test');
 
     await page.goto('/', { waitUntil: 'domcontentloaded' });
@@ -231,7 +240,10 @@ test.describe('Agent 10: Write Operations — POS item create, price update, sto
     test.setTimeout(180_000);
 
     // Pre-check: live-server must be reachable for write tools
-    const liveOk = await request.get(`${LIVE_SERVER}/health`).then(r => r.ok).catch(() => false);
+    const liveOk = await request
+      .get(`${LIVE_SERVER}/health`)
+      .then((r) => r.ok)
+      .catch(() => false);
     test.skip(!liveOk, 'Live server (8899) not reachable — skipping chat write test');
 
     await page.goto('/', { waitUntil: 'domcontentloaded' });
@@ -239,7 +251,9 @@ test.describe('Agent 10: Write Operations — POS item create, price update, sto
 
     const textarea = page.locator('#shre-chat-textarea');
     await textarea.click();
-    await textarea.fill('Add 100 units of stock to QATESTWIDGET in the rapidlab store. Reason: received shipment.');
+    await textarea.fill(
+      'Add 100 units of stock to QATESTWIDGET in the rapidlab store. Reason: received shipment.',
+    );
 
     const sendBtn = page.locator('button[aria-label*="Send"], button[type="submit"]').first();
     await sendBtn.click();
@@ -268,7 +282,9 @@ test.describe('Agent 10: Write Operations — POS item create, price update, sto
 
     // Should have create-item entries from our tests
     const creates = entries.filter((e: any) => e.action === 'create-item');
-    console.log(`Audit log: ${entries.length} total entries, ${creates.length} create-item entries`);
+    console.log(
+      `Audit log: ${entries.length} total entries, ${creates.length} create-item entries`,
+    );
     expect(creates.length).toBeGreaterThan(0);
   });
 });

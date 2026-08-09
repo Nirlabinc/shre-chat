@@ -295,10 +295,7 @@
   },
   "cortex_types": [],
   "depends_on": {
-    "services": [
-      "shre-router",
-      "sqlite"
-    ],
+    "services": ["shre-router", "sqlite"],
     "optional": [
       "shre-tasks",
       "shre-fleet",

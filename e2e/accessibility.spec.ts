@@ -25,7 +25,9 @@ test.describe('Agent 6: Accessibility & Edge Cases', () => {
     if (critical.length > 0) {
       console.log('axe violations:');
       for (const v of critical) {
-        console.log(`  [${v.impact}] ${v.id}: ${v.help} (${v.nodes.length} node${v.nodes.length !== 1 ? 's' : ''})`);
+        console.log(
+          `  [${v.impact}] ${v.id}: ${v.help} (${v.nodes.length} node${v.nodes.length !== 1 ? 's' : ''})`,
+        );
       }
     }
     expect(critical).toHaveLength(0);
@@ -57,7 +59,9 @@ test.describe('Agent 6: Accessibility & Edge Cases', () => {
     if (critical.length > 0) {
       console.log('axe violations (sidebar open):');
       for (const v of critical) {
-        console.log(`  [${v.impact}] ${v.id}: ${v.help} (${v.nodes.length} node${v.nodes.length !== 1 ? 's' : ''})`);
+        console.log(
+          `  [${v.impact}] ${v.id}: ${v.help} (${v.nodes.length} node${v.nodes.length !== 1 ? 's' : ''})`,
+        );
       }
     }
     expect(critical).toHaveLength(0);

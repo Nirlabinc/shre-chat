@@ -31,16 +31,20 @@ async function run() {
   console.log(`  FAB exists: ${!!fab}`);
   if (fab) {
     const box = await fab.boundingBox();
-    console.log(`  FAB pos: x=${Math.round(box.x)} y=${Math.round(box.y)} w=${box.width} h=${box.height}`);
+    console.log(
+      `  FAB pos: x=${Math.round(box.x)} y=${Math.round(box.y)} w=${box.width} h=${box.height}`,
+    );
   }
 
   const panel = await page.$('.rcw-panel');
   if (panel) {
-    const closed = await panel.evaluate(el => {
+    const closed = await panel.evaluate((el) => {
       const cs = getComputedStyle(el);
       return { transform: cs.transform, pointerEvents: cs.pointerEvents };
     });
-    console.log(`  Panel (closed): transform=${closed.transform} pointerEvents=${closed.pointerEvents}`);
+    console.log(
+      `  Panel (closed): transform=${closed.transform} pointerEvents=${closed.pointerEvents}`,
+    );
   }
 
   console.log('\n--- Step 3: Open widget ---');
@@ -51,7 +55,7 @@ async function run() {
   console.log(`  Panel .open: ${!!panelOpen}`);
 
   if (panelOpen) {
-    const layout = await panelOpen.evaluate(el => {
+    const layout = await panelOpen.evaluate((el) => {
       const rect = el.getBoundingClientRect();
       return {
         top: Math.round(rect.top),
@@ -63,14 +67,20 @@ async function run() {
         winH: window.innerHeight,
       };
     });
-    console.log(`  Rect: top=${layout.top} rightGap=${layout.rightGap} bottom=${layout.bottom} w=${layout.width} h=${layout.height}`);
+    console.log(
+      `  Rect: top=${layout.top} rightGap=${layout.rightGap} bottom=${layout.bottom} w=${layout.width} h=${layout.height}`,
+    );
     console.log(`  Window: ${layout.winW}x${layout.winH}`);
     console.log(`  ✓ Right-edge anchored: ${layout.rightGap <= 1 ? 'YES' : 'NO'}`);
     console.log(`  ✓ Full height: ${layout.top === 0 && layout.bottom === 0 ? 'YES' : 'NO'}`);
-    console.log(`  ✓ Slides from right: ${layout.rightGap <= 1 && layout.top === 0 ? 'YES' : 'NO'}`);
+    console.log(
+      `  ✓ Slides from right: ${layout.rightGap <= 1 && layout.top === 0 ? 'YES' : 'NO'}`,
+    );
 
-    const title = await page.$eval('.rcw-hdr-title', el => el.textContent).catch(() => '?');
-    const avatar = await page.$eval('.rcw-hdr-avatar', el => el.textContent.trim()).catch(() => '?');
+    const title = await page.$eval('.rcw-hdr-title', (el) => el.textContent).catch(() => '?');
+    const avatar = await page
+      .$eval('.rcw-hdr-avatar', (el) => el.textContent.trim())
+      .catch(() => '?');
     console.log(`\n  Branding: title="${title}" avatar="${avatar}"`);
 
     const chips = await page.$$('.rcw-chip');
@@ -81,13 +91,20 @@ async function run() {
   }
 
   console.log('\n--- Step 4: Sidebar nav ---');
-  const navText = await page.$$eval('nav *', els =>
-    els.map(el => el.textContent?.trim()).filter(t => t && (t.includes('Ellie') || t.includes('AI Chat')))
+  const navText = await page.$$eval('nav *', (els) =>
+    els
+      .map((el) => el.textContent?.trim())
+      .filter((t) => t && (t.includes('Ellie') || t.includes('AI Chat'))),
   );
-  console.log(`  Ellie in sidebar: ${navText.length > 0 ? 'YES' : 'NO'} ${JSON.stringify(navText.slice(0, 3))}`);
+  console.log(
+    `  Ellie in sidebar: ${navText.length > 0 ? 'YES' : 'NO'} ${JSON.stringify(navText.slice(0, 3))}`,
+  );
 
   await browser.close();
   console.log('\n--- DONE ---');
 }
 
-run().catch(err => { console.error('FAILED:', err.message); process.exit(1); });
+run().catch((err) => {
+  console.error('FAILED:', err.message);
+  process.exit(1);
+});

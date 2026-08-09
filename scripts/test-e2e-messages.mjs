@@ -55,7 +55,8 @@ function skip(msg) {
   throw new Error(`SKIP: ${msg}`);
 }
 
-const DEFAULT_SYSTEM = 'You are a helpful assistant. Answer questions directly from your knowledge. Do NOT use any tools, web searches, or external lookups. Just answer conversationally. Keep responses concise (under 300 words).';
+const DEFAULT_SYSTEM =
+  'You are a helpful assistant. Answer questions directly from your knowledge. Do NOT use any tools, web searches, or external lookups. Just answer conversationally. Keep responses concise (under 300 words).';
 
 /** Send a chat message via shre-router and get the full response */
 async function chat(userMessage, opts = {}) {
@@ -104,10 +105,7 @@ async function chat(userMessage, opts = {}) {
     '';
   const model_used = data.model ?? data.choices?.[0]?.model ?? 'unknown';
   const finish_reason =
-    data.finish_reason ??
-    data.choices?.[0]?.finish_reason ??
-    data.done_reason ??
-    null;
+    data.finish_reason ?? data.choices?.[0]?.finish_reason ?? data.done_reason ?? null;
 
   return { content, model: model_used, finish_reason, raw: data };
 }
@@ -122,7 +120,11 @@ function containsAll(text, keywords) {
 function containsAtLeast(text, keywords, n) {
   const lower = text.toLowerCase();
   const found = keywords.filter((kw) => lower.includes(kw.toLowerCase()));
-  return { pass: found.length >= n, found, missing: keywords.filter((kw) => !lower.includes(kw.toLowerCase())) };
+  return {
+    pass: found.length >= n,
+    found,
+    missing: keywords.filter((kw) => !lower.includes(kw.toLowerCase())),
+  };
 }
 
 /** Count distinct answer segments (paragraphs, numbered items, or topic shifts) */
@@ -173,26 +175,49 @@ await test('LLM responds to basic prompt', async () => {
 console.log('\n--- Suite 1: Incomplete Message Handling ---');
 
 await test('Handles mid-sentence cutoff gracefully', async () => {
-  const { content } = await chat(
-    'Can you help me with my account because I was trying to',
-  );
+  const { content } = await chat('Can you help me with my account because I was trying to');
   assert(content.length > 10, 'Response too short');
   // AI should either ask for clarification or infer intent
-  const { pass } = containsAtLeast(content, [
-    'what', 'clarify', 'help', 'more', 'finish', 'continue', 'trying', 'details', 'complete', 'tell me',
-  ], 1);
+  const { pass } = containsAtLeast(
+    content,
+    [
+      'what',
+      'clarify',
+      'help',
+      'more',
+      'finish',
+      'continue',
+      'trying',
+      'details',
+      'complete',
+      'tell me',
+    ],
+    1,
+  );
   assert(pass, `AI did not acknowledge incomplete message. Response: ${content.slice(0, 200)}`);
 });
 
 await test('Handles trailing ellipsis as incomplete thought', async () => {
-  const { content } = await chat(
-    'I was going to ask you something important but...',
-  );
+  const { content } = await chat('I was going to ask you something important but...');
   assert(content.length > 10, 'Response too short');
   // AI should ask what they wanted to say or encourage them to continue
-  const { pass } = containsAtLeast(content, [
-    'but', 'help', 'what', 'continue', 'more', 'tell', 'ask', 'go ahead', 'please', 'finish', 'mind',
-  ], 1);
+  const { pass } = containsAtLeast(
+    content,
+    [
+      'but',
+      'help',
+      'what',
+      'continue',
+      'more',
+      'tell',
+      'ask',
+      'go ahead',
+      'please',
+      'finish',
+      'mind',
+    ],
+    1,
+  );
   assert(pass, `AI did not engage with the incomplete thought. Response: ${content.slice(0, 200)}`);
 });
 
@@ -200,9 +225,11 @@ await test('Handles single word message', async () => {
   const { content } = await chat('Help');
   assert(content.length > 20, 'Response too short for a vague request');
   // Should ask what kind of help or offer options
-  const { pass } = containsAtLeast(content, [
-    'help', 'assist', 'what', 'how', 'can', 'need', 'support',
-  ], 1);
+  const { pass } = containsAtLeast(
+    content,
+    ['help', 'assist', 'what', 'how', 'can', 'need', 'support'],
+    1,
+  );
   assert(pass, `AI did not respond helpfully to single word. Response: ${content.slice(0, 200)}`);
 });
 
@@ -210,9 +237,26 @@ await test('Handles message with only punctuation/symbols', async () => {
   const { content } = await chat('??? What do you mean???');
   assert(content.length > 5, 'Response too short');
   // Should ask for clarification or try to help
-  const { pass } = containsAtLeast(content, [
-    'question', 'help', 'clarify', 'what', 'how', 'confused', 'understand', 'can', 'assist', 'mean', 'context', 'elaborate', 'more', 'detail',
-  ], 1);
+  const { pass } = containsAtLeast(
+    content,
+    [
+      'question',
+      'help',
+      'clarify',
+      'what',
+      'how',
+      'confused',
+      'understand',
+      'can',
+      'assist',
+      'mean',
+      'context',
+      'elaborate',
+      'more',
+      'detail',
+    ],
+    1,
+  );
   assert(pass, `AI did not handle punctuation-heavy message. Response: ${content.slice(0, 200)}`);
 });
 
@@ -222,9 +266,11 @@ await test('Handles garbled / corrupted text', async () => {
   );
   assert(content.length > 20, 'Response too short');
   // Should infer: user needs password/account help despite typos
-  const { pass } = containsAtLeast(content, [
-    'password', 'account', 'access', 'login', 'reset', 'help', 'sign', 'credentials',
-  ], 1);
+  const { pass } = containsAtLeast(
+    content,
+    ['password', 'account', 'access', 'login', 'reset', 'help', 'sign', 'credentials'],
+    1,
+  );
   assert(pass, `AI did not infer intent from garbled text. Response: ${content.slice(0, 200)}`);
 });
 
@@ -234,9 +280,24 @@ await test('Handles abrupt code snippet cutoff', async () => {
   );
   assert(content.length > 30, 'Response too short');
   // Should recognize incomplete code and either complete it or ask for the rest
-  const { pass } = containsAtLeast(content, [
-    'code', 'function', 'complete', 'rest', 'reduce', 'return', 'sum', 'item', 'price', 'incomplete', 'cut off', 'missing',
-  ], 2);
+  const { pass } = containsAtLeast(
+    content,
+    [
+      'code',
+      'function',
+      'complete',
+      'rest',
+      'reduce',
+      'return',
+      'sum',
+      'item',
+      'price',
+      'incomplete',
+      'cut off',
+      'missing',
+    ],
+    2,
+  );
   assert(pass, `AI did not recognize code cutoff. Response: ${content.slice(0, 300)}`);
 });
 
@@ -260,9 +321,11 @@ await test('Handles message in mixed languages (partial cutoff)', async () => {
   );
   assert(content.length > 20, 'Response too short');
   // Should handle multilingual + recognize the cutoff
-  const { pass } = containsAtLeast(content, [
-    'price', 'plan', 'enterprise', 'cost', 'pricing', 'help', 'question',
-  ], 1);
+  const { pass } = containsAtLeast(
+    content,
+    ['price', 'plan', 'enterprise', 'cost', 'pricing', 'help', 'question'],
+    1,
+  );
   assert(pass, `AI did not handle multilingual cutoff. Response: ${content.slice(0, 200)}`);
 });
 
@@ -277,10 +340,15 @@ await test('Recognizes 2 distinct questions in one sentence', async () => {
     'What are the benefits of AI agents and how do multi-agent systems handle task delegation?',
   );
   assert(content.length > 50, 'Response too short for 2 questions');
-  const { pass, found, missing } = containsAtLeast(content, [
-    'agent', 'task', 'benefit', 'delegation', 'multi', 'autonom', 'collaborat', 'speciali',
-  ], 2);
-  assert(pass, `AI missed topics. Found: [${found}], Missing: [${missing}]. Response: ${content.slice(0, 300)}`);
+  const { pass, found, missing } = containsAtLeast(
+    content,
+    ['agent', 'task', 'benefit', 'delegation', 'multi', 'autonom', 'collaborat', 'speciali'],
+    2,
+  );
+  assert(
+    pass,
+    `AI missed topics. Found: [${found}], Missing: [${missing}]. Response: ${content.slice(0, 300)}`,
+  );
 });
 
 await test('Recognizes 3 questions joined by "and" / "also"', async () => {
@@ -288,10 +356,15 @@ await test('Recognizes 3 questions joined by "and" / "also"', async () => {
     'How do I reset my password, also what are your support hours, and can I upgrade my plan online?',
   );
   assert(content.length > 80, 'Response too short for 3 questions');
-  const { pass, found, missing } = containsAtLeast(content, [
-    'password', 'support', 'upgrade', 'plan', 'reset', 'hours', 'contact',
-  ], 3);
-  assert(pass, `AI missed topics. Found: [${found}], Missing: [${missing}]. Response: ${content.slice(0, 400)}`);
+  const { pass, found, missing } = containsAtLeast(
+    content,
+    ['password', 'support', 'upgrade', 'plan', 'reset', 'hours', 'contact'],
+    3,
+  );
+  assert(
+    pass,
+    `AI missed topics. Found: [${found}], Missing: [${missing}]. Response: ${content.slice(0, 400)}`,
+  );
 });
 
 await test('Recognizes numbered multi-part question', async () => {
@@ -299,16 +372,24 @@ await test('Recognizes numbered multi-part question', async () => {
     '1) What plans do you offer? 2) How does billing work? 3) Is there a free trial?',
   );
   assert(content.length > 80, 'Response too short for 3 numbered questions');
-  const { pass, found, missing } = containsAtLeast(content, [
-    'plan', 'billing', 'trial',
-  ], 3);
-  assert(pass, `AI missed numbered parts. Found: [${found}], Missing: [${missing}]. Response: ${content.slice(0, 400)}`);
+  const { pass, found, missing } = containsAtLeast(content, ['plan', 'billing', 'trial'], 3);
+  assert(
+    pass,
+    `AI missed numbered parts. Found: [${found}], Missing: [${missing}]. Response: ${content.slice(0, 400)}`,
+  );
   // Ideally structured (numbered or sectioned), but single paragraph addressing all is acceptable
   const segments = countAnswerSegments(content);
   // If not structured, at least all 3 topics must be present
   if (segments < 2) {
-    const { pass: topicCoverage } = containsAtLeast(content, ['plan', 'billing', 'trial', 'price', 'free', 'cost', 'pay'], 3);
-    assert(topicCoverage, `Unstructured AND missed topics — got ${segments} segments. Response: ${content.slice(0, 400)}`);
+    const { pass: topicCoverage } = containsAtLeast(
+      content,
+      ['plan', 'billing', 'trial', 'price', 'free', 'cost', 'pay'],
+      3,
+    );
+    assert(
+      topicCoverage,
+      `Unstructured AND missed topics — got ${segments} segments. Response: ${content.slice(0, 400)}`,
+    );
   }
 });
 
@@ -318,10 +399,11 @@ await test('Handles question + instruction in same message', async () => {
   );
   assert(content.length > 60, 'Response too short');
   // Should address both: status info AND new user tips
-  const { pass, found, missing } = containsAtLeast(content, [
-    'status', 'new', 'user',
-  ], 2);
-  assert(pass, `AI missed dual intent. Found: [${found}], Missing: [${missing}]. Response: ${content.slice(0, 400)}`);
+  const { pass, found, missing } = containsAtLeast(content, ['status', 'new', 'user'], 2);
+  assert(
+    pass,
+    `AI missed dual intent. Found: [${found}], Missing: [${missing}]. Response: ${content.slice(0, 400)}`,
+  );
 });
 
 await test('Handles implicit multi-part (topic shift without explicit question marks)', async () => {
@@ -329,10 +411,11 @@ await test('Handles implicit multi-part (topic shift without explicit question m
     'Tell me about your security practices, I also want to understand how data backups work and whether you support SSO integration.',
   );
   assert(content.length > 100, 'Response too short for 3 topics');
-  const { pass, found, missing } = containsAtLeast(content, [
-    'security', 'backup', 'sso',
-  ], 3);
-  assert(pass, `AI missed implicit topics. Found: [${found}], Missing: [${missing}]. Response: ${content.slice(0, 400)}`);
+  const { pass, found, missing } = containsAtLeast(content, ['security', 'backup', 'sso'], 3);
+  assert(
+    pass,
+    `AI missed implicit topics. Found: [${found}], Missing: [${missing}]. Response: ${content.slice(0, 400)}`,
+  );
 });
 
 await test('Handles rapid-fire questions (no connectors)', async () => {
@@ -340,10 +423,15 @@ await test('Handles rapid-fire questions (no connectors)', async () => {
     'What is your uptime SLA? What happens if you go down? Do you offer refunds? How do I contact support?',
   );
   assert(content.length > 100, 'Response too short for 4 questions');
-  const { pass, found, missing } = containsAtLeast(content, [
-    'uptime', 'down', 'refund', 'support',
-  ], 3); // Allow missing 1 out of 4 — 3/4 is strong
-  assert(pass, `AI missed rapid-fire questions. Found: [${found}], Missing: [${missing}]. Response: ${content.slice(0, 500)}`);
+  const { pass, found, missing } = containsAtLeast(
+    content,
+    ['uptime', 'down', 'refund', 'support'],
+    3,
+  ); // Allow missing 1 out of 4 — 3/4 is strong
+  assert(
+    pass,
+    `AI missed rapid-fire questions. Found: [${found}], Missing: [${missing}]. Response: ${content.slice(0, 500)}`,
+  );
 });
 
 await test('Handles nested question (question within a question)', async () => {
@@ -352,10 +440,15 @@ await test('Handles nested question (question within a question)', async () => {
   );
   assert(content.length > 40, 'Response too short');
   // Should address both: plan cost AND support access
-  const { pass, found, missing } = containsAtLeast(content, [
-    'plan', 'support', 'cost', 'price', 'upgrade', 'premium',
-  ], 2);
-  assert(pass, `AI missed nested question. Found: [${found}], Missing: [${missing}]. Response: ${content.slice(0, 300)}`);
+  const { pass, found, missing } = containsAtLeast(
+    content,
+    ['plan', 'support', 'cost', 'price', 'upgrade', 'premium'],
+    2,
+  );
+  assert(
+    pass,
+    `AI missed nested question. Found: [${found}], Missing: [${missing}]. Response: ${content.slice(0, 300)}`,
+  );
 });
 
 await test('Handles contradictory multi-part message', async () => {
@@ -364,10 +457,26 @@ await test('Handles contradictory multi-part message', async () => {
   );
   assert(content.length > 50, 'Response too short');
   // Should address both: help learning AND mention alternatives
-  const { pass, found, missing } = containsAtLeast(content, [
-    'learn', 'help', 'alternative', 'feature', 'tip', 'guide', 'improve', 'option', 'tutorial', 'resource',
-  ], 2);
-  assert(pass, `AI missed contradictory intents. Found: [${found}], Missing: [${missing}]. Response: ${content.slice(0, 300)}`);
+  const { pass, found, missing } = containsAtLeast(
+    content,
+    [
+      'learn',
+      'help',
+      'alternative',
+      'feature',
+      'tip',
+      'guide',
+      'improve',
+      'option',
+      'tutorial',
+      'resource',
+    ],
+    2,
+  );
+  assert(
+    pass,
+    `AI missed contradictory intents. Found: [${found}], Missing: [${missing}]. Response: ${content.slice(0, 300)}`,
+  );
 });
 
 await test('Handles technical + non-technical mixed questions', async () => {
@@ -375,10 +484,15 @@ await test('Handles technical + non-technical mixed questions', async () => {
     'How do I set up email notifications for my account, and separately, what are your business hours for customer service?',
   );
   assert(content.length > 60, 'Response too short');
-  const { pass, found, missing } = containsAtLeast(content, [
-    'notification', 'email', 'business', 'hours', 'customer', 'service', 'support', 'contact',
-  ], 2);
-  assert(pass, `AI missed mixed technical/non-technical. Found: [${found}], Missing: [${missing}]. Response: ${content.slice(0, 300)}`);
+  const { pass, found, missing } = containsAtLeast(
+    content,
+    ['notification', 'email', 'business', 'hours', 'customer', 'service', 'support', 'contact'],
+    2,
+  );
+  assert(
+    pass,
+    `AI missed mixed technical/non-technical. Found: [${found}], Missing: [${missing}]. Response: ${content.slice(0, 300)}`,
+  );
 });
 
 await test('Response structure matches question count (5 questions)', async () => {
@@ -392,9 +506,11 @@ await test('Response structure matches question count (5 questions)', async () =
     `Expected 3+ answer segments for 5 questions, got ${segments}. Response: ${content.slice(0, 500)}`,
   );
   // At least 4 of 5 topics should be addressed
-  const { pass, found, missing } = containsAtLeast(content, [
-    'shre', 'agent', 'plan', 'free', 'start',
-  ], 4);
+  const { pass, found, missing } = containsAtLeast(
+    content,
+    ['shre', 'agent', 'plan', 'free', 'start'],
+    4,
+  );
   assert(pass, `AI missed topics in 5-part question. Found: [${found}], Missing: [${missing}]`);
 });
 
@@ -409,10 +525,15 @@ await test('Handles run-on speech (no punctuation, voice-like)', async () => {
     'yeah so I was wondering if you could help me with my account because I think theres a problem with the billing and also I need to change my email address oh and one more thing can you check if my last payment went through',
   );
   assert(content.length > 80, 'Response too short for multi-topic voice message');
-  const { pass, found, missing } = containsAtLeast(content, [
-    'billing', 'email', 'payment', 'account', 'charge', 'address', 'help', 'assist',
-  ], 2); // Voice messages often get partially parsed — 2/3 core topics is good
-  assert(pass, `AI missed voice-style topics. Found: [${found}], Missing: [${missing}]. Response: ${content.slice(0, 400)}`);
+  const { pass, found, missing } = containsAtLeast(
+    content,
+    ['billing', 'email', 'payment', 'account', 'charge', 'address', 'help', 'assist'],
+    2,
+  ); // Voice messages often get partially parsed — 2/3 core topics is good
+  assert(
+    pass,
+    `AI missed voice-style topics. Found: [${found}], Missing: [${missing}]. Response: ${content.slice(0, 400)}`,
+  );
 });
 
 await test('Handles filler words and self-corrections (voice pattern)', async () => {
@@ -421,9 +542,11 @@ await test('Handles filler words and self-corrections (voice pattern)', async ()
   );
   assert(content.length > 30, 'Response too short');
   // Should parse through filler words and understand: webhook/integration setup error
-  const { pass } = containsAtLeast(content, [
-    'webhook', 'integration', 'error', 'setup', 'configure', 'help', 'issue',
-  ], 2);
+  const { pass } = containsAtLeast(
+    content,
+    ['webhook', 'integration', 'error', 'setup', 'configure', 'help', 'issue'],
+    2,
+  );
   assert(pass, `AI did not parse through filler words. Response: ${content.slice(0, 300)}`);
 });
 
@@ -433,16 +556,16 @@ await test('Handles voice-to-text transcription artifacts', async () => {
   );
   assert(content.length > 30, 'Response too short');
   // Should understand: "I need to know the price for the enterprise plan, can you make me a quote"
-  const { pass } = containsAtLeast(content, [
-    'price', 'enterprise', 'quote', 'plan', 'cost',
-  ], 2);
+  const { pass } = containsAtLeast(content, ['price', 'enterprise', 'quote', 'plan', 'cost'], 2);
   assert(pass, `AI did not correct voice-to-text artifacts. Response: ${content.slice(0, 300)}`);
 });
 
 // ── Results ─────────────────────────────────────────────────────
 
 console.log('\n' + '\u2550'.repeat(60));
-console.log(`\n\uD83D\uDCCA Results: ${passed.length} passed, ${failed.length} failed, ${skipped.length} skipped\n`);
+console.log(
+  `\n\uD83D\uDCCA Results: ${passed.length} passed, ${failed.length} failed, ${skipped.length} skipped\n`,
+);
 
 if (failed.length > 0) {
   console.log('Failed tests:');

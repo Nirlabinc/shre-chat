@@ -54,7 +54,9 @@ test.describe('Router Connection Test', () => {
       try {
         const r = await fetch('/api/health');
         return r.ok;
-      } catch { return false; }
+      } catch {
+        return false;
+      }
     });
     test.skip(!routerOk, 'Chat backend not healthy — skipping message send test');
 
@@ -68,9 +70,11 @@ test.describe('Router Connection Test', () => {
 
     // Wait for a response bubble — use broader selectors and longer timeout
     // Messages appear in .group/msg containers; assistant-side messages are in .justify-start
-    const response = page.locator(
-      '[data-role="assistant"], .assistant-message, [class*="assistant"], .justify-start .group\\/msg'
-    ).first();
+    const response = page
+      .locator(
+        '[data-role="assistant"], .assistant-message, [class*="assistant"], .justify-start .group\\/msg',
+      )
+      .first();
     await expect(response).toBeVisible({ timeout: 45_000 });
   });
 
@@ -80,12 +84,16 @@ test.describe('Router Connection Test', () => {
       try {
         const r = await fetch('/api/health');
         return r.ok;
-      } catch { return false; }
+      } catch {
+        return false;
+      }
     });
     test.skip(!routerOk, 'Chat backend not healthy — skipping router mode test');
 
     // Look for model picker / mode selector
-    const modelPicker = page.locator('[data-testid="model-picker"], button:has-text("Model"), [class*="model-picker"]').first();
+    const modelPicker = page
+      .locator('[data-testid="model-picker"], button:has-text("Model"), [class*="model-picker"]')
+      .first();
 
     // If model picker exists, try switching to Router
     if (await modelPicker.isVisible({ timeout: 3000 }).catch(() => false)) {
@@ -121,7 +129,9 @@ test.describe('Router Connection Test', () => {
 
     // Look for the status indicator — uses title attribute on the dot element
     const connectedDot = page.locator('[title="Connected"], [aria-label="Connected"]').first();
-    const disconnectedDot = page.locator('[title="Disconnected"], [aria-label="Disconnected"]').first();
+    const disconnectedDot = page
+      .locator('[title="Disconnected"], [aria-label="Disconnected"]')
+      .first();
 
     const connected = await connectedDot.isVisible({ timeout: 5000 }).catch(() => false);
     const disconnected = await disconnectedDot.isVisible({ timeout: 2000 }).catch(() => false);

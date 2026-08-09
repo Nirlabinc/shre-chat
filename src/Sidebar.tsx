@@ -874,10 +874,10 @@ export function Sidebar() {
               !sidebarSearch &&
               !activeTagFilter &&
               !activeFolderFilter && (
-              <p className="text-[11px] text-center mt-8" style={{ color: 'var(--c-text-3)' }}>
-                No conversations yet
-              </p>
-            )}
+                <p className="text-[11px] text-center mt-8" style={{ color: 'var(--c-text-3)' }}>
+                  No conversations yet
+                </p>
+              )}
             {(sidebarSearch || activeTagFilter || activeFolderFilter) &&
               (() => {
                 let filtered = activeSessions;

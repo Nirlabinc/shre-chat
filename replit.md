@@ -1,11 +1,13 @@
 # Shre Chat (AROS)
 
 ## Overview
+
 Web-based AI-powered chat interface for the Shre platform. Built with React + Vite + TypeScript + Tailwind CSS. Designed primarily for Electron desktop deployment, but also runs as a web SPA.
 
 ## Architecture
 
 ### Frontend (Vite + React)
+
 - **Entry**: `src/main.tsx`
 - **Framework**: React 19, Vite 6, TypeScript
 - **Styling**: Tailwind CSS + CSS custom properties (design tokens in `src/index.css`)
@@ -13,12 +15,14 @@ Web-based AI-powered chat interface for the Shre platform. Built with React + Vi
 - **Port**: 5000 (dev), served as static in production
 
 ### Backend (serve.js)
+
 - Express-like Node.js HTTP server
 - Proxies chat requests to `shre-router` (port 5497)
 - WebSocket support for terminal and notifications
 - Routes in `routes/` directory
 
 ### Key Source Files
+
 - `src/ChatView.tsx` — Main chat interface
 - `src/Sidebar.tsx` — Sidebar with agent picker slide-out panel
 - `src/LoginView.tsx` — Login + 2FA authentication view
@@ -35,9 +39,11 @@ Web-based AI-powered chat interface for the Shre platform. Built with React + Vi
 - `serve.js` — Production backend server
 
 ### Message Progress Trail
+
 System events (tool execution, escalation, thinking, etc.) are grouped into a collapsible progress trail attached below the user message they relate to, rather than displayed as separate inline items. This gives a Replit-like task progress UX. Standalone status messages (not following a user/assistant message) still render individually. Browser approval cards are excluded from grouping.
 
 ### Design System
+
 - **Dark palette**: Layered charcoal (#0d0d0f / #161618 / #1e1e22), not true black
 - **Light palette**: Clean whites (#fafafa / #ffffff / #eeeef0), high-contrast text hierarchy
 - **Accent**: Periwinkle blue (dark: #638dff, light: #4f6edc)
@@ -53,22 +59,27 @@ System events (tool execution, escalation, thinking, etc.) are grouped into a co
 - **DEV_BYPASS_AUTH**: Flag in `src/App.tsx` — `true` for UI-only dev, `false` for real backend auth
 
 ## Local Stub Packages
+
 The project depends on two proprietary packages not published to npm:
+
 - **`shre-sdk`**: Stubs in `stubs/shre-sdk/` — provides logger, service discovery URLs, event bus
 - **`@shre/ui-kit`**: Stubs in `stubs/shre-ui-kit/` — provides SBadge, SButton, SInput, SDialog, PoweredByNirlab, and theme utilities. All components use CSS custom properties for theming.
 
 These stubs are wired via `package.json` `file:` references pointing to `stubs/`.
 
 ## External Dependencies
+
 - `shre-router` (port 5497) — All chat routing and AI model access
 - `shre-tasks` (port 5460) — Task creation and management
 - `shre-fleet` (port 5498) — Agent fleet management
 - `router-gateway` (port 18789) — AI gateway (accessed via shre-router only)
 
 ## Port Configuration
+
 A `ports.json` file at `/home/runner/ports.json` (parent of workspace) contains port mappings for all services. The app source imports it as `../../ports.json` from `src/`.
 
 ## Development
+
 ```bash
 npm run dev       # Start Vite dev server on port 5000
 npm run build     # Build production bundle to dist/
@@ -76,4 +87,5 @@ npm run serve     # Run production serve.js backend
 ```
 
 ## Deployment
+
 Configured as a static site deployment (builds `dist/` with `npm run build`).

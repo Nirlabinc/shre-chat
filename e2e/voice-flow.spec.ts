@@ -1,7 +1,10 @@
 import { test, expect } from '@playwright/test';
 
 test.describe('Voice Loop E2E Validation', () => {
-  test('Hands-free Walkie-Talkie Loop (Speak -> Transcribe -> Send -> TTS -> Restart)', async ({ page, context }) => {
+  test('Hands-free Walkie-Talkie Loop (Speak -> Transcribe -> Send -> TTS -> Restart)', async ({
+    page,
+    context,
+  }) => {
     // 1. Setup mocks for SpeechRecognition and MediaRecorder
     await page.addInitScript(() => {
       // Mock getUserMedia
@@ -9,20 +12,20 @@ test.describe('Voice Loop E2E Validation', () => {
         getUserMedia: async () => ({
           getTracks: () => [{ stop: () => {}, readyState: 'live' }],
           getAudioTracks: () => [{ stop: () => {}, readyState: 'live' }],
-          active: true
+          active: true,
         }),
-        enumerateDevices: async () => [{ kind: 'audioinput', label: 'Mock Mic' }]
+        enumerateDevices: async () => [{ kind: 'audioinput', label: 'Mock Mic' }],
       };
 
       // Mock SpeechRecognition
-      (window as any).SpeechRecognition = function() {
+      (window as any).SpeechRecognition = function () {
         this.start = () => {
           console.log('[MockSR] start');
           setTimeout(() => {
             if (this.onresult) {
               const event = {
                 resultIndex: 0,
-                results: [[{ transcript: 'what are my sales from party liquor' }]]
+                results: [[{ transcript: 'what are my sales from party liquor' }]],
               };
               (event.results[0] as any).isFinal = true;
               this.onresult(event);
@@ -36,7 +39,7 @@ test.describe('Voice Loop E2E Validation', () => {
       };
 
       // Mock MediaRecorder
-      (window as any).MediaRecorder = function() {
+      (window as any).MediaRecorder = function () {
         this.start = () => console.log('[MockMR] start');
         this.stop = () => {
           console.log('[MockMR] stop');
@@ -47,16 +50,16 @@ test.describe('Voice Loop E2E Validation', () => {
       (window as any).MediaRecorder.isTypeSupported = () => true;
 
       // Mock AudioContext (for level analysis)
-      (window as any).AudioContext = function() {
+      (window as any).AudioContext = function () {
         this.createMediaStreamSource = () => ({ connect: () => {} });
         this.createAnalyser = () => ({
           fftSize: 256,
           frequencyBinCount: 128,
           getByteFrequencyData: (arr: Uint8Array) => {
-             // Simulate some "noise" then "silence"
-             arr.fill(0);
+            // Simulate some "noise" then "silence"
+            arr.fill(0);
           },
-          connect: () => {}
+          connect: () => {},
         });
         this.close = async () => {};
       };
@@ -90,7 +93,9 @@ test.describe('Voice Loop E2E Validation', () => {
     const statusLine = page.locator('[aria-live="polite"]');
     // Note: statusLine might be hidden but accessible
     // Alternatively check internal state via evaluate
-    const isSpeaking = await page.evaluate(() => (window as any).isSpeaking === true || !!document.querySelector('audio'));
+    const isSpeaking = await page.evaluate(
+      () => (window as any).isSpeaking === true || !!document.querySelector('audio'),
+    );
     console.log('TTS Active:', isSpeaking);
 
     // 7. Verify Auto-Restart

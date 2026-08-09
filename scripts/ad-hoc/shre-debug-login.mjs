@@ -6,13 +6,13 @@ import { chromium } from 'playwright';
   const page = await context.newPage();
 
   // Log ALL network requests
-  page.on('request', req => {
+  page.on('request', (req) => {
     if (req.url().includes('auth')) console.log(`>> ${req.method()} ${req.url()}`);
   });
-  page.on('response', resp => {
+  page.on('response', (resp) => {
     if (resp.url().includes('auth')) console.log(`<< ${resp.status()} ${resp.url()}`);
   });
-  page.on('console', msg => {
+  page.on('console', (msg) => {
     if (msg.type() === 'error' || msg.text().includes('auth') || msg.text().includes('login'))
       console.log(`[console.${msg.type()}] ${msg.text()}`);
   });
@@ -24,10 +24,11 @@ import { chromium } from 'playwright';
   console.log('URL:', page.url());
 
   // Gate login if needed
-  if (await page.locator('input[name="username"]').count() > 0) {
-    const isGate = page.url().includes('__gate') || await page.locator('form[action*="__gate"]').count() > 0;
+  if ((await page.locator('input[name="username"]').count()) > 0) {
+    const isGate =
+      page.url().includes('__gate') || (await page.locator('form[action*="__gate"]').count()) > 0;
     console.log('Gate login form:', isGate);
-    if (isGate || await page.locator('h1:has-text("Sign in to Nirtek")').count() > 0) {
+    if (isGate || (await page.locator('h1:has-text("Sign in to Nirtek")').count()) > 0) {
       await page.fill('input[name="username"]', 'rapidnir');
       await page.fill('input[name="password"]', 'rapid@nir');
       await page.click('button[type="submit"]');
@@ -39,9 +40,9 @@ import { chromium } from 'playwright';
   // Wait for chat page to stabilize
   await page.waitForTimeout(3000);
   await page.screenshot({ path: '/tmp/shre-debug-1.png', fullPage: true });
-  
+
   // Check what we see
-  const hasLoginForm = await page.locator('input[name="username"], input#username').count() > 0;
+  const hasLoginForm = (await page.locator('input[name="username"], input#username').count()) > 0;
   console.log('Has login form:', hasLoginForm);
 
   if (hasLoginForm) {
@@ -55,16 +56,26 @@ import { chromium } from 'playwright';
     for (let i = 0; i < 6; i++) {
       await page.waitForTimeout(2500);
       const loading = await page.locator(':text("Signing"), :text("Loading")').count();
-      const error = await page.locator('[class*="error" i]').first().innerText().catch(() => '');
-      const hasChat = await page.locator('textarea').count() > 0;
-      console.log(`  ${(i+1)*2.5}s: loading=${loading} error="${error}" hasChat=${hasChat}`);
-      
+      const error = await page
+        .locator('[class*="error" i]')
+        .first()
+        .innerText()
+        .catch(() => '');
+      const hasChat = (await page.locator('textarea').count()) > 0;
+      console.log(`  ${(i + 1) * 2.5}s: loading=${loading} error="${error}" hasChat=${hasChat}`);
+
       if (error && error.length > 3) break;
-      if (hasChat) { console.log('  Chat loaded!'); break; }
+      if (hasChat) {
+        console.log('  Chat loaded!');
+        break;
+      }
     }
     await page.screenshot({ path: '/tmp/shre-debug-3.png', fullPage: true });
   }
 
   await browser.close();
   console.log('Done.');
-})().catch(err => { console.error('FATAL:', err.message); process.exit(1); });
+})().catch((err) => {
+  console.error('FATAL:', err.message);
+  process.exit(1);
+});

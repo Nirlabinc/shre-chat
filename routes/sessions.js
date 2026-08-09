@@ -50,10 +50,22 @@
  * @param {SessionDeps} deps
  * @returns {(req: IncomingMessage, res: ServerResponse, url: URL, helpers: { json: Function, collectBody: Function }) => Promise<boolean>}
  */
-export function registerSessionRoutes({ log, chatDb, stmtGetAll, stmtGetOne, stmtDelete, stmtSoftDelete, stmtRestoreDeleted, stmtRemoveFromTrash, stmtListDeleted, stmtPurgeTrash, upsertSession, dbSessionToClient, checkAuth }) {
-
+export function registerSessionRoutes({
+  log,
+  chatDb,
+  stmtGetAll,
+  stmtGetOne,
+  stmtDelete,
+  stmtSoftDelete,
+  stmtRestoreDeleted,
+  stmtRemoveFromTrash,
+  stmtListDeleted,
+  stmtPurgeTrash,
+  upsertSession,
+  dbSessionToClient,
+  checkAuth,
+}) {
   return async function handleSessionRoute(req, res, url, { json, collectBody }) {
-
     // ─── Session Persistence API (SQLite) ──────────────────────────
 
     // GET /api/chat-sessions — list all (metadata only, no messages)
@@ -62,7 +74,7 @@ export function registerSessionRoutes({ log, chatDb, stmtGetAll, stmtGetOne, stm
       const userId = claims?.sub || 'system';
       const tenantId = claims?.activeWorkspaceId || 'default';
       const rows = stmtGetAll.all(userId, tenantId);
-      const sessions = rows.map(r => ({
+      const sessions = rows.map((r) => ({
         id: r.id,
         title: r.title,
         agentId: r.agent_id,
@@ -83,46 +95,60 @@ export function registerSessionRoutes({ log, chatDb, stmtGetAll, stmtGetOne, stm
         const sevenDaysAgo = Date.now() - 7 * 24 * 60 * 60 * 1000;
 
         // Last 5 sessions (metadata + message count, not full messages)
-        const recentSessions = chatDb.prepare(
-          `SELECT id, title, agent_id, updated_at,
+        const recentSessions = chatDb
+          .prepare(
+            `SELECT id, title, agent_id, updated_at,
                   json_array_length(messages) as messageCount
            FROM chat_sessions
            WHERE user_id = ? AND tenant_id = ? AND updated_at > ? AND title != 'New chat'
-           ORDER BY updated_at DESC LIMIT 5`
-        ).all(userId, tenantId, sevenDaysAgo);
+           ORDER BY updated_at DESC LIMIT 5`,
+          )
+          .all(userId, tenantId, sevenDaysAgo);
 
         // Recent voice session summaries
         let voiceSummaries = [];
         try {
-          voiceSummaries = chatDb.prepare(
-            `SELECT summary, agent_id, created_at, turn_count, topics
+          voiceSummaries = chatDb
+            .prepare(
+              `SELECT summary, agent_id, created_at, turn_count, topics
              FROM voice_sessions
              WHERE user_id = ? AND tenant_id = ? AND created_at > ? AND summary IS NOT NULL AND summary != ''
-             ORDER BY created_at DESC LIMIT 5`
-          ).all(userId, tenantId, sevenDaysAgo);
-        } catch { /* voice tables may not exist yet */ }
+             ORDER BY created_at DESC LIMIT 5`,
+            )
+            .all(userId, tenantId, sevenDaysAgo);
+        } catch {
+          /* voice tables may not exist yet */
+        }
 
         // Recent voice actions (what the agent DID)
         let recentActions = [];
         try {
-          recentActions = chatDb.prepare(
-            `SELECT action_type, target, result, status, created_at
+          recentActions = chatDb
+            .prepare(
+              `SELECT action_type, target, result, status, created_at
              FROM voice_actions
              WHERE user_id = ? AND tenant_id = ? AND created_at > ?
-             ORDER BY created_at DESC LIMIT 10`
-          ).all(userId, tenantId, sevenDaysAgo);
-        } catch { /* voice_actions may not exist yet */ }
+             ORDER BY created_at DESC LIMIT 10`,
+            )
+            .all(userId, tenantId, sevenDaysAgo);
+        } catch {
+          /* voice_actions may not exist yet */
+        }
 
         // Recent chat actions (text chat equivalent)
         let recentChatActions = [];
         try {
-          recentChatActions = chatDb.prepare(
-            `SELECT action_type, target, result, status, agent_id, created_at
+          recentChatActions = chatDb
+            .prepare(
+              `SELECT action_type, target, result, status, agent_id, created_at
              FROM chat_actions
              WHERE user_id = ? AND tenant_id = ? AND created_at > ?
-             ORDER BY created_at DESC LIMIT 10`
-          ).all(userId, tenantId, sevenDaysAgo);
-        } catch { /* chat_actions may not exist yet */ }
+             ORDER BY created_at DESC LIMIT 10`,
+            )
+            .all(userId, tenantId, sevenDaysAgo);
+        } catch {
+          /* chat_actions may not exist yet */
+        }
 
         // Merge voice + chat actions, sorted by date
         const allActions = [...recentActions, ...recentChatActions]
@@ -131,7 +157,7 @@ export function registerSessionRoutes({ log, chatDb, stmtGetAll, stmtGetOne, stm
 
         return json(res, { recentSessions, voiceSummaries, recentActions: allActions });
       } catch (err) {
-        log.warn("recent-context error", {}, err);
+        log.warn('recent-context error', {}, err);
         return json(res, { recentSessions: [], voiceSummaries: [], recentActions: [] });
       }
     }
@@ -141,25 +167,35 @@ export function registerSessionRoutes({ log, chatDb, stmtGetAll, stmtGetOne, stm
       try {
         const claims = checkAuth(req);
         const userId = claims?.sub || 'system';
-        const query = url.searchParams.get("q") || "";
-        const since = url.searchParams.get("since") || "0";
-        const limit = Math.min(parseInt(url.searchParams.get("limit") || "20"), 50);
-        if (!query || query.length < 2) return json(res, { error: "Query must be at least 2 characters" }, 400);
+        const query = url.searchParams.get('q') || '';
+        const since = url.searchParams.get('since') || '0';
+        const limit = Math.min(parseInt(url.searchParams.get('limit') || '20'), 50);
+        if (!query || query.length < 2)
+          return json(res, { error: 'Query must be at least 2 characters' }, 400);
 
         const tenantId = claims?.activeWorkspaceId || 'default';
         const sinceMs = isNaN(Number(since)) ? new Date(since).getTime() : Number(since);
         const results = [];
 
         // Search chat sessions (title + messages JSON contains query)
-        const sessionHits = chatDb.prepare(
-          `SELECT id, title, agent_id, updated_at,
+        const sessionHits = chatDb
+          .prepare(
+            `SELECT id, title, agent_id, updated_at,
                   json_array_length(messages) as messageCount
            FROM chat_sessions
            WHERE user_id = ? AND tenant_id = ? AND (title LIKE ? OR messages LIKE ?) AND updated_at > ?
-           ORDER BY updated_at DESC LIMIT ?`
-        ).all(userId, tenantId, `%${query}%`, `%${query}%`, sinceMs || 0, limit);
+           ORDER BY updated_at DESC LIMIT ?`,
+          )
+          .all(userId, tenantId, `%${query}%`, `%${query}%`, sinceMs || 0, limit);
         for (const s of sessionHits) {
-          results.push({ type: "session", id: s.id, title: s.title, agent_id: s.agent_id, updated_at: s.updated_at, messageCount: s.messageCount });
+          results.push({
+            type: 'session',
+            id: s.id,
+            title: s.title,
+            agent_id: s.agent_id,
+            updated_at: s.updated_at,
+            messageCount: s.messageCount,
+          });
         }
 
         // Search chat audit log (try FTS5 first, fall back to LIKE)
@@ -167,62 +203,74 @@ export function registerSessionRoutes({ log, chatDb, stmtGetAll, stmtGetOne, stm
           let auditHits;
           try {
             // FTS5 — much faster for keyword search
-            auditHits = chatDb.prepare(
-              `SELECT cal.id, cal.session_id, cal.agent_id, cal.model, cal.user_message, cal.assistant_response, cal.created_at
+            auditHits = chatDb
+              .prepare(
+                `SELECT cal.id, cal.session_id, cal.agent_id, cal.model, cal.user_message, cal.assistant_response, cal.created_at
                FROM chat_audit_fts fts
                JOIN chat_audit_log cal ON cal.rowid = fts.rowid
                WHERE chat_audit_fts MATCH ? AND cal.created_at > ? AND (cal.user_id = ? OR cal.user_id IS NULL)
-               ORDER BY cal.created_at DESC LIMIT ?`
-            ).all(query, sinceMs || 0, userId, limit);
+               ORDER BY cal.created_at DESC LIMIT ?`,
+              )
+              .all(query, sinceMs || 0, userId, limit);
           } catch {
             // Fallback to LIKE if FTS5 not available
-            auditHits = chatDb.prepare(
-              `SELECT id, session_id, agent_id, model, user_message, assistant_response, created_at
+            auditHits = chatDb
+              .prepare(
+                `SELECT id, session_id, agent_id, model, user_message, assistant_response, created_at
                FROM chat_audit_log
                WHERE (user_message LIKE ? OR assistant_response LIKE ?) AND created_at > ? AND (user_id = ? OR user_id IS NULL)
-               ORDER BY created_at DESC LIMIT ?`
-            ).all(`%${query}%`, `%${query}%`, sinceMs || 0, userId, limit);
+               ORDER BY created_at DESC LIMIT ?`,
+              )
+              .all(`%${query}%`, `%${query}%`, sinceMs || 0, userId, limit);
           }
           for (const a of auditHits) {
             results.push({
-              type: "chat_exchange",
+              type: 'chat_exchange',
               id: a.id,
               session_id: a.session_id,
               agent_id: a.agent_id,
-              preview: (a.user_message || "").slice(0, 200),
-              response_preview: (a.assistant_response || "").slice(0, 200),
+              preview: (a.user_message || '').slice(0, 200),
+              response_preview: (a.assistant_response || '').slice(0, 200),
               created_at: a.created_at,
             });
           }
-        } catch { /* chat_audit_log may not exist yet */ }
+        } catch {
+          /* chat_audit_log may not exist yet */
+        }
 
         // Search voice turns
         try {
-          const voiceHits = chatDb.prepare(
-            `SELECT id, session_id, role, content, created_at
+          const voiceHits = chatDb
+            .prepare(
+              `SELECT id, session_id, role, content, created_at
              FROM voice_turns
              WHERE user_id = ? AND tenant_id = ? AND content LIKE ? AND created_at > ?
-             ORDER BY created_at DESC LIMIT ?`
-          ).all(userId, tenantId, `%${query}%`, sinceMs || 0, limit);
+             ORDER BY created_at DESC LIMIT ?`,
+            )
+            .all(userId, tenantId, `%${query}%`, sinceMs || 0, limit);
           for (const v of voiceHits) {
             results.push({
-              type: "voice_turn",
+              type: 'voice_turn',
               id: v.id,
               session_id: v.session_id,
               role: v.role,
-              preview: (v.content || "").slice(0, 200),
+              preview: (v.content || '').slice(0, 200),
               created_at: v.created_at,
             });
           }
-        } catch { /* voice_turns may not exist yet */ }
+        } catch {
+          /* voice_turns may not exist yet */
+        }
 
         // Sort all results by date descending
-        results.sort((a, b) => (b.updated_at || b.created_at || 0) - (a.updated_at || a.created_at || 0));
+        results.sort(
+          (a, b) => (b.updated_at || b.created_at || 0) - (a.updated_at || a.created_at || 0),
+        );
 
         return json(res, { results: results.slice(0, limit), total: results.length, query });
       } catch (err) {
-        log.warn("chat-sessions search error", {}, err);
-        return json(res, { error: "Search failed" }, 500);
+        log.warn('chat-sessions search error', {}, err);
+        return json(res, { error: 'Search failed' }, 500);
       }
     }
 
@@ -265,9 +313,18 @@ export function registerSessionRoutes({ log, chatDb, stmtGetAll, stmtGetOne, stm
     }
 
     // PUT or POST /api/chat-sessions/:id — upsert single session
-    if ((req.method === 'PUT' || req.method === 'POST') && url.pathname.match(/^\/api\/chat-sessions\/[^/]+$/) && !url.pathname.endsWith('/sync') && !url.pathname.endsWith('/restore')) {
+    if (
+      (req.method === 'PUT' || req.method === 'POST') &&
+      url.pathname.match(/^\/api\/chat-sessions\/[^/]+$/) &&
+      !url.pathname.endsWith('/sync') &&
+      !url.pathname.endsWith('/restore')
+    ) {
       let body;
-      try { body = await collectBody(req, 2 * 1024 * 1024); } catch { return json(res, { error: "Body too large" }, 413); }
+      try {
+        body = await collectBody(req, 2 * 1024 * 1024);
+      } catch {
+        return json(res, { error: 'Body too large' }, 413);
+      }
       try {
         const claims = checkAuth(req);
         const userId = claims?.sub || 'system';
@@ -298,14 +355,22 @@ export function registerSessionRoutes({ log, chatDb, stmtGetAll, stmtGetOne, stm
     // POST /api/chat-sessions/sync — bulk merge
     if (req.method === 'POST' && url.pathname === '/api/chat-sessions/sync') {
       let body;
-      try { body = await collectBody(req, 5 * 1024 * 1024); } catch { return json(res, { error: "Body too large" }, 413); }
+      try {
+        body = await collectBody(req, 5 * 1024 * 1024);
+      } catch {
+        return json(res, { error: 'Body too large' }, 413);
+      }
       try {
         const claims = checkAuth(req);
         const userId = claims?.sub || 'system';
         const tenantId = claims?.activeWorkspaceId || 'default';
         const { sessions: clientSessions = [] } = JSON.parse(body);
-        const serverRows = chatDb.prepare('SELECT * FROM chat_sessions WHERE user_id = ? AND tenant_id = ? ORDER BY updated_at DESC').all(userId, tenantId);
-        const serverMap = new Map(serverRows.map(r => [r.id, r]));
+        const serverRows = chatDb
+          .prepare(
+            'SELECT * FROM chat_sessions WHERE user_id = ? AND tenant_id = ? ORDER BY updated_at DESC',
+          )
+          .all(userId, tenantId);
+        const serverMap = new Map(serverRows.map((r) => [r.id, r]));
 
         const bulkUpsert = chatDb.transaction((sessions) => {
           for (const cs of sessions) {
@@ -322,7 +387,11 @@ export function registerSessionRoutes({ log, chatDb, stmtGetAll, stmtGetOne, stm
         });
         bulkUpsert(clientSessions);
 
-        const mergedRows = chatDb.prepare('SELECT * FROM chat_sessions WHERE user_id = ? AND tenant_id = ? ORDER BY updated_at DESC LIMIT 100').all(userId, tenantId);
+        const mergedRows = chatDb
+          .prepare(
+            'SELECT * FROM chat_sessions WHERE user_id = ? AND tenant_id = ? ORDER BY updated_at DESC LIMIT 100',
+          )
+          .all(userId, tenantId);
         const merged = mergedRows.map(dbSessionToClient);
         json(res, { sessions: merged });
         return true;

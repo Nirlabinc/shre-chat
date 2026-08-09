@@ -11,13 +11,23 @@ test.describe('Agent 12: EDI Import — chat-driven EDI extraction & mapping', (
 
   test.beforeAll(async ({ request }) => {
     try {
-      const r = await request.get('http://127.0.0.1:5497/health', { timeout: 5000, ignoreHTTPSErrors: true });
+      const r = await request.get('http://127.0.0.1:5497/health', {
+        timeout: 5000,
+        ignoreHTTPSErrors: true,
+      });
       routerAlive = [200, 204].includes(r.status());
-    } catch { routerAlive = false; }
+    } catch {
+      routerAlive = false;
+    }
     try {
-      const r = await request.get('http://127.0.0.1:5441/health', { timeout: 5000, ignoreHTTPSErrors: true });
+      const r = await request.get('http://127.0.0.1:5441/health', {
+        timeout: 5000,
+        ignoreHTTPSErrors: true,
+      });
       ediAlive = r.status() === 200;
-    } catch { ediAlive = false; }
+    } catch {
+      ediAlive = false;
+    }
     console.log(`Service pre-check: router=${routerAlive}, edi=${ediAlive}`);
   });
 
@@ -47,7 +57,8 @@ test.describe('Agent 12: EDI Import — chat-driven EDI extraction & mapping', (
   test('POST /v1/extract parses CSV correctly', async ({ request }) => {
     test.skip(!ediAlive, 'shre-edi not reachable — skipping');
 
-    const csv = 'ItemNum,Product,Net,UPC\n1001,Widget A,9.99,012345678901\n1002,Widget B,14.50,012345678902';
+    const csv =
+      'ItemNum,Product,Net,UPC\n1001,Widget A,9.99,012345678901\n1002,Widget B,14.50,012345678902';
     const form = request.createFormData ? undefined : null;
 
     // Use fetch directly for multipart — Playwright request doesn't have FormData
@@ -78,7 +89,9 @@ test.describe('Agent 12: EDI Import — chat-driven EDI extraction & mapping', (
 
   test('GET /v1/extractions returns list', async ({ request }) => {
     test.skip(!ediAlive, 'shre-edi not reachable — skipping');
-    const res = await request.get('http://127.0.0.1:5441/v1/extractions', { ignoreHTTPSErrors: true });
+    const res = await request.get('http://127.0.0.1:5441/v1/extractions', {
+      ignoreHTTPSErrors: true,
+    });
     expect([200, 404]).toContain(res.status());
   });
 
@@ -103,7 +116,9 @@ test.describe('Agent 12: EDI Import — chat-driven EDI extraction & mapping', (
     expect([200, 201]).toContain(saveRes.status());
 
     // Retrieve
-    const getRes = await request.get(`http://127.0.0.1:5441/v1/mappings/${vendorKey}`, { ignoreHTTPSErrors: true });
+    const getRes = await request.get(`http://127.0.0.1:5441/v1/mappings/${vendorKey}`, {
+      ignoreHTTPSErrors: true,
+    });
     expect(getRes.status()).toBe(200);
     const profile = await getRes.json();
     expect(profile.mappings).toBeDefined();
@@ -123,7 +138,9 @@ test.describe('Agent 12: EDI Import — chat-driven EDI extraction & mapping', (
 
   test('shre-edi trace stats are accessible', async ({ request }) => {
     test.skip(!ediAlive, 'shre-edi not reachable — skipping');
-    const res = await request.get('http://127.0.0.1:5441/v1/traces/stats', { ignoreHTTPSErrors: true });
+    const res = await request.get('http://127.0.0.1:5441/v1/traces/stats', {
+      ignoreHTTPSErrors: true,
+    });
     expect(res.status()).toBe(200);
     const body = await res.json();
     expect(typeof body).toBe('object');
@@ -136,7 +153,9 @@ test.describe('Agent 12: EDI Import — chat-driven EDI extraction & mapping', (
 
     const textarea = page.locator('#shre-chat-textarea');
     await textarea.click();
-    await textarea.fill('I need to import an EDI file from Eagle Rock vendor. How does the EDI import work?');
+    await textarea.fill(
+      'I need to import an EDI file from Eagle Rock vendor. How does the EDI import work?',
+    );
 
     const sendBtn = page.locator('button[aria-label*="Send"], button[type="submit"]').first();
     await sendBtn.click();
@@ -177,7 +196,9 @@ test.describe('Agent 12: EDI Import — chat-driven EDI extraction & mapping', (
 
     const textarea = page.locator('#shre-chat-textarea');
     await textarea.click();
-    await textarea.fill('How do I save a vendor mapping for EagleRock invoices so I dont have to remap every time?');
+    await textarea.fill(
+      'How do I save a vendor mapping for EagleRock invoices so I dont have to remap every time?',
+    );
 
     const sendBtn = page.locator('button[aria-label*="Send"], button[type="submit"]').first();
     await sendBtn.click();
@@ -194,7 +215,9 @@ test.describe('Agent 12: EDI Import — chat-driven EDI extraction & mapping', (
     const mappingIndicators = [/sav/i, /mapping/i, /profile/i, /vendor/i, /auto/i];
     const matchCount = mappingIndicators.filter((re) => re.test(text)).length;
     if (matchCount < 2) {
-      console.log(`GAP: Agent response lacks mapping guidance (${matchCount}/5 indicators). Response: ${text.slice(0, 200)}`);
+      console.log(
+        `GAP: Agent response lacks mapping guidance (${matchCount}/5 indicators). Response: ${text.slice(0, 200)}`,
+      );
     }
   });
 
